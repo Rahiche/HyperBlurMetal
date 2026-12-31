@@ -2,7 +2,9 @@
 
 Drag two bubbles together, pause the film, then switch between Apple MPS and HyperBlur. Both filters see the same source pixels. The glass shader bends the sharp image at the rim and samples one shared blurred image for the frost, even with 100 bubbles.
 
-[Watch on iPhone 16 Pro](https://raw.githubusercontent.com/Rahiche/HyperBlurMetal/main/Examples/Glass/Preview/GlassHarbor-iPhone.mp4) · [Watch on Mac M3](https://raw.githubusercontent.com/Rahiche/HyperBlurMetal/main/Examples/Glass/Preview/GlassHarbor-Mac.mp4)
+[Watch on iPhone 16 Pro](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@4fe99a6/Examples/Glass/Preview/GlassHarbor-iPhone.mp4) · [Watch on Mac M3](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@4fe99a6/Examples/Glass/Preview/GlassHarbor-Mac.mp4)
+
+The Watch links stream the GitHub files through jsDelivr. Download directly from GitHub for [iPhone](https://raw.githubusercontent.com/Rahiche/HyperBlurMetal/main/Examples/Glass/Preview/GlassHarbor-iPhone.mp4) or [Mac](https://raw.githubusercontent.com/Rahiche/HyperBlurMetal/main/Examples/Glass/Preview/GlassHarbor-Mac.mp4).
 
 ## Run the example
 

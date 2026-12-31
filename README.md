@@ -2,9 +2,9 @@
 
 A wide, approximate blur for existing Metal pipelines on iOS and macOS. Encode a blur between a video or game texture and your next render pass, keeping both textures on the GPU. The package includes its Metal shaders and has no external dependencies.
 
-[![Frosted glass bubbles over a neon waterfront, with live GPU measurements on an iPhone 16 Pro](Examples/Glass/Preview/GlassHarbor.jpg)](https://raw.githubusercontent.com/Rahiche/HyperBlurMetal/main/Examples/Glass/Preview/GlassHarbor-iPhone.mp4)
+[![Frosted glass bubbles over a neon waterfront, with live GPU measurements on an iPhone 16 Pro](Examples/Glass/Preview/GlassHarbor.jpg)](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@4fe99a6/Examples/Glass/Preview/GlassHarbor-iPhone.mp4)
 
-**[▶ Watch on iPhone 16 Pro](https://raw.githubusercontent.com/Rahiche/HyperBlurMetal/main/Examples/Glass/Preview/GlassHarbor-iPhone.mp4) · [▶ Watch on Mac M3](https://raw.githubusercontent.com/Rahiche/HyperBlurMetal/main/Examples/Glass/Preview/GlassHarbor-Mac.mp4) · [Run Glass Harbor in Xcode](Examples/Glass)**
+**[▶ Watch on iPhone 16 Pro](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@4fe99a6/Examples/Glass/Preview/GlassHarbor-iPhone.mp4) · [▶ Watch on Mac M3](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@4fe99a6/Examples/Glass/Preview/GlassHarbor-Mac.mp4) · [Run Glass Harbor in Xcode](Examples/Glass)**
 
 Switch between Apple MPS and HyperBlur while a 4K movie plays. Drag bubbles together or add up to 100. All the glass shares one blurred texture. In the iPhone 16 Pro recording, HyperBlur used **2.04 ms** of median GPU time per 4K blur versus **3.57 ms** for MPS at strength 32. The two recorded phone runs saved 36.5% and 42.9% on the blur pass. [How the demo measures GPU time](Examples/Glass#read-the-numbers)
 
