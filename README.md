@@ -2,7 +2,13 @@
 
 A wide, approximate blur for existing Metal pipelines on iOS and macOS. Encode a blur between a video or game texture and your next render pass, keeping both textures on the GPU. The package includes its Metal shaders and has no external dependencies.
 
-**When is it worth trying?** If you already have a full-size BGRA8 texture and a wide blur takes a measurable share of your frame budget, test this filter against MPS. In one Apple M3 study, a 4K blur at strength 32 took **0.886 ms vs 1.123 ms** for MPSImageGaussianBlur, saving **0.237 ms** of median GPU time. The two filters had the same measured 82-pixel edge transition. Physical iPhone performance is unmeasured.
+[![Frosted glass bubbles over a neon waterfront, with live GPU measurements on an iPhone 16 Pro](Examples/Glass/Preview/GlassHarbor.jpg)](https://raw.githubusercontent.com/Rahiche/HyperBlurMetal/main/Examples/Glass/Preview/GlassHarbor-iPhone.mp4)
+
+**[▶ Watch on iPhone 16 Pro](https://raw.githubusercontent.com/Rahiche/HyperBlurMetal/main/Examples/Glass/Preview/GlassHarbor-iPhone.mp4) · [▶ Watch on Mac M3](https://raw.githubusercontent.com/Rahiche/HyperBlurMetal/main/Examples/Glass/Preview/GlassHarbor-Mac.mp4) · [Run Glass Harbor in Xcode](Examples/Glass)**
+
+Switch between Apple MPS and HyperBlur while a 4K movie plays. Drag bubbles together or add up to 100. All the glass shares one blurred texture. In the iPhone 16 Pro recording, HyperBlur used **2.04 ms** of median GPU time per 4K blur versus **3.57 ms** for MPS at strength 32. The two recorded phone runs saved 36.5% and 42.9% on the blur pass. [How the demo measures GPU time](Examples/Glass#read-the-numbers)
+
+**When is it worth trying?** If you already have a full-size BGRA8 texture and a wide blur takes a measurable share of your frame budget, test this filter against MPS. In one Apple M3 study, a 4K blur at strength 32 took **0.886 ms vs 1.123 ms** for MPSImageGaussianBlur, saving **0.237 ms** of median GPU time. The two filters had the same measured 82-pixel edge transition.
 
 **When to stay with Apple.** Prefer SwiftUI materials or UIVisualEffectView for a system backdrop. HyperBlurMetal has no view capture, vibrancy or accessibility behavior. Prefer MPS or Core Image for small radii, other formats, existing filter graphs or when matching their specific blur appearance matters. Converting, uploading or reading back a frame just to call this library can cost more than the blur saves.
 
