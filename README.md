@@ -2,11 +2,15 @@
 
 A wide, approximate blur for existing Metal pipelines on iOS and macOS. Encode a blur between a video or game texture and your next render pass, keeping both textures on the GPU. The package includes its Metal shaders and has no external dependencies.
 
-[![Frosted glass bubbles over a neon waterfront, with live GPU measurements on an iPhone 16 Pro](Examples/Glass/Preview/GlassHarbor.jpg)](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@4fe99a6/Examples/Glass/Preview/GlassHarbor-iPhone.mp4)
+[![Frosted glass bubbles over a Blender open movie, with live GPU measurements on an iPhone 16 Pro](Examples/Glass/Preview/GlassHarbor.jpg)](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@e48c8b7/Examples/Glass/Preview/GlassHarbor-iPhone.mp4)
 
-**[▶ Watch on iPhone 16 Pro](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@4fe99a6/Examples/Glass/Preview/GlassHarbor-iPhone.mp4) · [▶ Watch on Mac M3](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@4fe99a6/Examples/Glass/Preview/GlassHarbor-Mac.mp4) · [Run Glass Harbor in Xcode](Examples/Glass)**
+**[▶ Watch on iPhone 16 Pro](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@e48c8b7/Examples/Glass/Preview/GlassHarbor-iPhone.mp4) · [▶ Watch on Mac M3](https://cdn.jsdelivr.net/gh/Rahiche/HyperBlurMetal@e48c8b7/Examples/Glass/Preview/GlassHarbor-Mac.mp4) · [Run Glass Harbor in Xcode](Examples/Glass)**
 
-Switch between Apple MPS and HyperBlur while a 4K movie plays. Drag bubbles together or add up to 100. All the glass shares one blurred texture. In the iPhone 16 Pro recording, HyperBlur used **2.04 ms** of median GPU time per 4K blur versus **3.57 ms** for MPS at strength 32. The two recorded phone runs saved 36.5% and 42.9% on the blur pass. [How the demo measures GPU time](Examples/Glass#read-the-numbers)
+Switch between Apple MPS and HyperBlur while *Sintel* or *Cosmos Laundromat* plays. Tap the title to change films, load a local video or drag up to 100 bubbles. They all sample one blurred texture.
+
+On the recorded iPhone 16 Pro, the 4096×1744 *Sintel* blur at strength 32 took **2.15 ms** with HyperBlur and **3.29 ms** with MPS (median of 60 matched frames). [Both films, raw data and timing method](Examples/Glass#recorded-runs)
+
+Film excerpts and previews feature [*Sintel*](https://durian.blender.org/sharing/) and [*Cosmos Laundromat*](https://gooseberry.blender.org/license/) by Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). [Credits and edits](Examples/Glass/Media/FilmCredits.md)
 
 **When is it worth trying?** If you already have a full-size BGRA8 texture and a wide blur takes a measurable share of your frame budget, test this filter against MPS. In one Apple M3 study, a 4K blur at strength 32 took **0.886 ms vs 1.123 ms** for MPSImageGaussianBlur, saving **0.237 ms** of median GPU time. The two filters had the same measured 82-pixel edge transition.
 
@@ -98,4 +102,4 @@ HYPERBLUR_BENCHMARK=1 swift test -c release --filter DeviceComparisonTests
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) for the code. [Separate film credits and licenses](Examples/Glass/Media/FilmCredits.md) apply to the example media.
