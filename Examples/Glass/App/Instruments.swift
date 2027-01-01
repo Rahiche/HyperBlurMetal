@@ -3,9 +3,10 @@ import CoreText
 import Foundation
 import Metal
 
-enum Control { case apple, hyper, play, open, count, strength, compare }
+enum Control { case apple, hyper, play, open, count, strength, compare, film }
 struct DisplayState {
   var mode: Mode
+  var film: Film?
   var count: Int
   var strength: Int
   var playing: Bool
@@ -23,6 +24,7 @@ struct Instruments {
   private let small: Bool
   private let bar: CGRect
   private let info: CGRect
+  private let film: CGRect
   private let controls: CGRect
   private let compare: CGRect
   private let result: CGRect
@@ -30,27 +32,36 @@ struct Instruments {
 
   init(size: CGSize) {
     self.size = size
-    let narrow = size.width < 780
-    let margin: CGFloat = narrow ? 12 : 24
-    small = narrow
+    let narrow = size.width < 640
+    let margin: CGFloat = size.width < 960 ? 10 : 22
+    small = size.width < 880
     let w = size.width
     let h = size.height
     let available = w - 2 * margin
-    let box = CGRect(x: margin, y: margin, width: narrow ? available : 304, height: 56)
+    let box = CGRect(
+      x: margin, y: margin, width: narrow ? available : min(300, available * 0.282), height: 56)
     bar = box
+    let stats = narrow ? available : min(402, available * 0.38)
     info = CGRect(
-      x: narrow ? margin : w - margin - 414, y: narrow ? box.maxY + 8 : margin,
-      width: narrow ? available : 414, height: 56)
-    let base = CGRect(x: margin, y: h - margin - 52, width: narrow ? available : 385, height: 52)
+      x: narrow ? margin : w - margin - stats, y: narrow ? box.maxY + 7 : margin,
+      width: stats, height: 56)
+    let space = info.minX - box.maxX
+    let titleWidth = min(available, narrow ? 345 : min(316, space - 16))
+    let x = narrow ? w * 0.5 : box.maxX + space * 0.5
+    film = CGRect(
+      x: x - titleWidth * 0.5, y: narrow ? info.maxY + 7 : margin,
+      width: titleWidth, height: narrow ? 48 : 56)
+    let base = CGRect(
+      x: margin, y: h - margin - 52, width: narrow ? available : min(385, available * 0.48),
+      height: 52)
     controls = base
     let ab = CGRect(
-      x: narrow ? w - margin - 114 : w - margin - 148, y: narrow ? base.minY - 58 : base.minY,
-      width: narrow ? 114 : 148, height: narrow ? 50 : 52)
+      x: narrow ? w - margin - 112 : w - margin - (small ? 114 : 146),
+      y: narrow ? base.minY - 58 : base.minY,
+      width: narrow ? 112 : (small ? 114 : 146), height: narrow ? 50 : 52)
     compare = ab
-    let fit = w > 1020
-    let rx = fit ? base.maxX + 8 : margin
-    let ry = fit || narrow ? ab.minY : base.minY - 60
-    result = CGRect(x: rx, y: ry, width: ab.minX - rx - 8, height: ab.height)
+    let rx = narrow ? margin : base.maxX + 7
+    result = CGRect(x: rx, y: ab.minY, width: ab.minX - rx - 7, height: ab.height)
     var items: [(Control, CGRect)] = [
       (.apple, CGRect(x: box.minX, y: box.minY, width: box.width / 2, height: 56)),
       (.hyper, CGRect(x: box.midX, y: box.minY, width: box.width / 2, height: 56)),
@@ -65,6 +76,7 @@ struct Instruments {
           CGRect(x: base.minX + 50 + CGFloat(i) * part, y: base.minY, width: part, height: 52)
         ))
     }
+    items.append((.film, film))
     buttons = items
   }
 
@@ -130,6 +142,21 @@ struct Instruments {
       let selected = mode == state.mode && !meter.testing
       if selected { panel(rect, active, 13, false) }
       label(mode.title, rect.midX, rect.midY, 18, selected ? dark : white, rect.width - 8)
+    }
+    panel(film, dark)
+    let caption = state.film?.credit ?? "Tap to return to the films"
+    label(state.film?.title ?? "Your video", film.midX, film.midY - 9, 17, white, film.width - 55)
+    label(caption, film.midX, film.midY + 11, 11, dim, film.width - 18, false)
+    c.setLineWidth(2.2)
+    c.setLineCap(.round)
+    c.setLineJoin(.round)
+    c.setStrokeColor(mint)
+    for side: CGFloat in [-1, 1] {
+      let x = film.midX + side * (film.width / 2 - 15)
+      c.move(to: CGPoint(x: x - 5 * side, y: film.midY - 14))
+      c.addLine(to: CGPoint(x: x, y: film.midY - 9))
+      c.addLine(to: CGPoint(x: x - 5 * side, y: film.midY - 4))
+      c.strokePath()
     }
     panel(info, dark)
     let column = info.width / 3

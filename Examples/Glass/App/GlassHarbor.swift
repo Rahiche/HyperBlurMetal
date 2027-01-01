@@ -20,7 +20,8 @@ struct GlassHarborApp: App {
 private struct Player: View {
   @State private var gameLoop = false
   @State private var choose = false
-  @State private var url = Bundle.main.url(forResource: "Harbor", withExtension: "mp4")!
+  @State private var url = Film.sintel.url
+  @State private var selection = UUID()
   @State private var problem: String?
   var body: some View {
     ZStack {
@@ -28,17 +29,22 @@ private struct Player: View {
       if let problem {
         Text(problem).foregroundColor(.white).padding()
       } else {
-        Surface(url: url, choose: $choose, problem: $problem, gameLoop: gameLoop)
-          #if HARBOR_GAME_LOOP && os(iOS)
-            .aspectRatio(16.0 / 9.0, contentMode: .fit)
-            .onOpenURL { request in
-              if request.scheme == "firebase-game-loop" { gameLoop = true }
-            }
-          #endif
+        Surface(
+          url: url, selection: selection, choose: $choose, problem: $problem, gameLoop: gameLoop
+        )
+        #if HARBOR_GAME_LOOP && os(iOS)
+          .aspectRatio(16.0 / 9.0, contentMode: .fit)
+          .onOpenURL { request in
+            if request.scheme == "firebase-game-loop" { gameLoop = true }
+          }
+        #endif
       }
     }
     .fileImporter(isPresented: $choose, allowedContentTypes: [.movie]) { result in
-      if let selected = try? result.get() { url = selected }
+      if let selected = try? result.get() {
+        url = selected
+        selection = UUID()
+      }
     }
     .preferredColorScheme(.dark)
   }
@@ -46,7 +52,7 @@ private struct Player: View {
 
 private final class CanvasView: MTKView {
   var engine: Renderer?
-  var current: URL?
+  var current: UUID?
   #if os(macOS)
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -71,6 +77,7 @@ private final class CanvasView: MTKView {
 
 private struct Surface {
   let url: URL
+  let selection: UUID
   @Binding var choose: Bool
   @Binding var problem: String?
   var gameLoop: Bool
@@ -90,7 +97,7 @@ private struct Surface {
       guard let gpu else { throw CocoaError(.featureUnsupported) }
       let renderer = try Renderer(device: gpu, url: url)
       view.engine = renderer
-      view.current = url
+      view.current = selection
       view.delegate = renderer
       renderer.openFile = { choose = true }
     } catch {
@@ -107,8 +114,8 @@ private struct Surface {
         return
       }
     #endif
-    guard view.current != url else { return }
-    view.current = url
+    guard view.current != selection else { return }
+    view.current = selection
     view.engine?.load(url)
   }
 }

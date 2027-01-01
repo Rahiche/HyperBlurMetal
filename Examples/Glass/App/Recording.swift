@@ -23,16 +23,13 @@
 
     #if HARBOR_GAME_LOOP && os(iOS)
       var results: URL?
-      private var rows = "pair,warmup,method,gpu_ms\n"
-      func log(pair: Int, mode: Mode, ms: Double) {
-        rows += "\(pair),\(pair<Meter.warmup),\(mode.title),\(ms)\n"
-        guard let file = results?.appendingPathComponent("timings.csv") else { return }
-        let snapshot = rows
-        if pair >= Meter.warmup + Meter.samples - 1 {
-          queue.async { try? snapshot.write(to: file, atomically: true, encoding: .utf8) }
-        }
-      }
     #endif
+    private var rows = "film,width,height,strength,pair,warmup,method,gpu_ms\n"
+
+    func log(_ film: Film, source: MTLTexture, strength: Int, pair: Int, mode: Mode, ms: Double) {
+      rows += "\(film.title),\(source.width),\(source.height),\(strength),"
+      rows += "\(pair),\(pair < Meter.warmup),\(mode.title),\(ms)\n"
+    }
 
     init(url: URL) throws {
       writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
@@ -103,6 +100,7 @@
     func finish(after command: MTLCommandBuffer) {
       guard !ending else { return }
       ending = true
+      let samples = Data(rows.utf8)
       command.addCompletedHandler { [self] _ in
         queue.async { [self] in
           input.markAsFinished()
@@ -111,9 +109,13 @@
               "Capture ended: \(written) written, \(skipped) skipped. Status \(writer.status.rawValue)"
             )
             #if os(macOS)
+              let csv = writer.outputURL.deletingPathExtension().appendingPathExtension("csv")
+              try? samples.write(to: csv, options: .withoutOverwriting)
               DispatchQueue.main.async { NSApp.terminate(nil) }
             #else
               if let results {
+                try? samples.write(
+                  to: results.appendingPathComponent("timings.csv"), options: .atomic)
                 let movie = results.appendingPathComponent("Harbor.mp4")
                 var details =
                   "written \(written), skipped \(skipped), status \(writer.status.rawValue)"

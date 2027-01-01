@@ -20,6 +20,9 @@ final class Renderer: NSObject, MTKViewDelegate {
   private var plan: HyperBlur.Plan?
   private var apple: MPSImageGaussianBlur?
   private var movie: Movie
+  private var requested: Film?
+  private var visible: Film?
+  private var waitingForMovie = true
   private let meter = Meter()
   private let inflight = DispatchSemaphore(value: 3)
   private var field = Field()
@@ -40,6 +43,7 @@ final class Renderer: NSObject, MTKViewDelegate {
   #if os(macOS) || HARBOR_GAME_LOOP
     private var recording: Recording?
     private var stage = 0
+    private var dragStart = SIMD2<Float>.zero
   #endif
 
   init(device: MTLDevice, url: URL) throws {
@@ -59,6 +63,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     else { throw CocoaError(.featureUnsupported) }
     self.cache = cache
     movie = Movie(url)
+    requested = Film.source(url)
     super.init()
     #if os(macOS)
       if let path = ProcessInfo.processInfo.environment["GLASS_RECORD"] {
@@ -86,7 +91,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         recording = capture
         select(.mps)
         time = 0
-        load(Bundle.main.url(forResource: "Harbor", withExtension: "mp4")!)
+        load(Film.sintel.url)
       } catch { info = "Capture unavailable" }
     }
   #endif
@@ -94,6 +99,8 @@ final class Renderer: NSObject, MTKViewDelegate {
   func load(_ url: URL) {
     movie.stop()
     movie = Movie(url)
+    requested = Film.source(url)
+    waitingForMovie = true
     currentLoop = -1
     info = nil
     playing = true
@@ -113,6 +120,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     case .apple: select(.mps)
     case .hyper: select(.hyper)
     case .open: openFile?()
+    case .film: load((requested?.next ?? .sintel).url)
     case .play:
       if meter.testing { select(mode) }
       playing.toggle()
@@ -130,7 +138,7 @@ final class Renderer: NSObject, MTKViewDelegate {
       #else
         if meter.testing {
           select(mode)
-        } else if input != nil && movie.error == nil {
+        } else if !waitingForMovie && input != nil && movie.error == nil {
           info = nil
           playing = true
           meter.start()
@@ -191,6 +199,13 @@ final class Renderer: NSObject, MTKViewDelegate {
     copy.endEncoding()
     transfer.addCompletedHandler { _ in withExtendedLifetime((buf, wrapped)) {} }
     transfer.commit()
+    if waitingForMovie {
+      // Keep the last good image and its credit until the new movie is ready.
+      visible = requested
+      waitingForMovie = false
+      meter.reset()
+      update = 0
+    }
     turn = frame.turn
     dirty = true
     if currentLoop != frame.loop {
@@ -227,8 +242,12 @@ final class Renderer: NSObject, MTKViewDelegate {
             if self.meter.testing { self.select(self.mode) }
             return
           }
-          #if HARBOR_GAME_LOOP && os(iOS)
-            if let pair { self.recording?.log(pair: pair, mode: selected, ms: ms) }
+          #if os(macOS) || HARBOR_GAME_LOOP
+            if let pair, let film = self.visible, let texture = self.input {
+              self.recording?.log(
+                film, source: texture, strength: self.strength,
+                pair: pair, mode: selected, ms: ms)
+            }
           #endif
           if self.meter.add(Reading(epoch: epoch, mode: selected, pair: pair, ms: ms)),
             let result = self.meter.result
@@ -259,23 +278,34 @@ final class Renderer: NSObject, MTKViewDelegate {
       if t >= 8.5 && stage == 2 && !meter.testing {
         let center = field.layout(time, viewport)[0].xy / viewport
         field.begin(center, time: time, size: viewport)
+        dragStart = center
         stage = 3
       }
       if stage == 3 {
         let u = Float(min(1, max(0, (t - 8.5) / 1.8)))
-        cursor = SIMD2<Float>(0.19 + 0.26 * u, 0.48 - 0.105 * sin(u * Float.pi))
+        let ease = u * u * (3 - 2 * u)
+        let target = SIMD2<Float>(0.295, 0.625)
+        cursor = dragStart + (target - dragStart) * ease - SIMD2<Float>(0, 0.115 * sin(u * .pi))
         if u >= 1 {
           up()
           stage = 4
         }
       }
-      if t >= 10.6 && stage == 4 {
-        activate(.count)
+      if t >= 11.3 && stage == 4 {
+        activate(.film)
         stage = 5
       }
-      if t >= 11.4 && stage == 5 {
-        activate(.count)
+      if t >= 12.6 && stage == 5 && visible == .cosmos && !waitingForMovie {
+        activate(.compare)
         stage = 6
+      }
+      if t >= 16.4 && stage == 6 && !meter.testing {
+        activate(.count)
+        stage = 7
+      }
+      if t >= 17.4 && stage == 7 {
+        activate(.count)
+        stage = 8
       }
     }
   #endif
@@ -319,13 +349,15 @@ final class Renderer: NSObject, MTKViewDelegate {
       info = "Comparison timed out"
     }
     do {
-      if (playing || input == nil) && meter.wantsFrame && !meter.awaitingResults,
+      if (playing || waitingForMovie) && meter.wantsFrame && !meter.awaitingResults,
         let frame = movie.take(at: time)
       {
         try accept(frame)
       }
       guard let input, let output else { return }
-      if !meter.awaitingResults && (dirty || (meter.testing && !meter.wantsFrame)) {
+      if !waitingForMovie && !meter.awaitingResults
+        && (dirty || (meter.testing && !meter.wantsFrame))
+      {
         try blurFrame(input, output)
       }
       guard let drawable = view.currentDrawable, let pass = view.currentRenderPassDescriptor,
@@ -340,7 +372,7 @@ final class Renderer: NSObject, MTKViewDelegate {
       if now >= update || hud == nil {
         update = now + 0.18
         let state = DisplayState(
-          mode: mode, count: field.drops.count, strength: strength, playing: playing,
+          mode: mode, film: visible, count: field.drops.count, strength: strength, playing: playing,
           resolution: "\(input.width)×\(input.height)", message: movie.error ?? info)
         hud = Instruments(size: logical).draw(device, physical, state, meter)
       }
@@ -365,7 +397,7 @@ final class Renderer: NSObject, MTKViewDelegate {
       encoder.endEncoding()
       #if os(macOS) || HARBOR_GAME_LOOP
         if let recording, let shot {
-          if shot < 15.5 {
+          if shot < 20.5 {
             recording.copy(drawable.texture, into: command, time: shot, cache: cache)
           } else {
             recording.finish(after: command)

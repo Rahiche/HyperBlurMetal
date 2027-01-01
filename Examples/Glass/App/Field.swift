@@ -27,12 +27,14 @@ struct Field {
     held = nil
     state = 3167
     drops.removeAll(keepingCapacity: true)
+    // Frame the action in the middle of the film. Keep the biggest pairs
+    // close enough to form a shared rim as they drift past each other.
     let anchors: [SIMD3<Float>] = [
-      .init(0.20, 0.49, 0.148), .init(0.325, 0.45, 0.098),
-      .init(0.65, 0.40, 0.162), .init(0.73, 0.57, 0.106),
-      .init(0.48, 0.67, 0.116), .init(0.9, 0.7, 0.086),
-      .init(0.12, 0.76, 0.070), .init(0.843, 0.275, 0.066),
-      .init(0.475, 0.255, 0.073), .init(0.36, 0.76, 0.061),
+      .init(0.16, 0.45, 0.131), .init(0.266, 0.435, 0.086),
+      .init(0.755, 0.39, 0.146), .init(0.817, 0.535, 0.093),
+      .init(0.545, 0.765, 0.091), .init(0.922, 0.705, 0.076),
+      .init(0.117, 0.74, 0.072), .init(0.875, 0.251, 0.057),
+      .init(0.35, 0.235, 0.065), .init(0.321, 0.702, 0.067),
     ]
     for i in 0..<count {
       let center: SIMD2<Float>

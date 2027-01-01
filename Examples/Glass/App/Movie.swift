@@ -1,5 +1,19 @@
 @preconcurrency import AVFoundation
 
+/// Titles and rights information for the two silent excerpts. See FilmCredits.md
+/// in the app bundle for the original renders, edit list and CC BY terms.
+enum Film: String, CaseIterable {
+  case sintel = "Sintel"
+  case cosmos = "Cosmos"
+  var title: String { self == .sintel ? "Sintel" : "Cosmos Laundromat" }
+  var next: Film { self == .sintel ? .cosmos : .sintel }
+  var url: URL { Bundle.main.url(forResource: rawValue, withExtension: "mp4")! }
+  var credit: String {
+    self == .sintel ? "© Blender Foundation  ·  CC BY 3.0" : "(CC) Blender Foundation  ·  CC BY 3.0"
+  }
+  static func source(_ url: URL) -> Film? { allCases.first { $0.url == url } }
+}
+
 /// A bounded queue of decoded, timestamped frames. Decode ahead across loop
 /// boundaries. The display clock never waits for file IO or conversion.
 /// Queue state is condition-protected. Only the render thread uses origin.

@@ -55,8 +55,11 @@ fragment half4 glassFragment(Vertex vert [[stage_in]],
             float2 map = p - radial*radius*(.19 + .37*rim);
             float3 frost=float3(blurred.sample(linearEdge,uv(map,v)).rgb);
             float luminance=dot(frost,float3(.21,.72,.07));
-            frost=mix(float3(luminance),frost,1.23)*1.05+float3(.047,.06,.092);
-            frost+=float3(.065,.046,.092)*edge*edge+float3(.08,.11,.125)*saturate(a)*edge;
+            // Leave room for the rim on bright skies and backlit foliage.
+            float light = smoothstep(.38, .98, luminance);
+            frost = mix(float3(luminance), frost, 1.10) * (1.01 - .23 * light);
+            frost += float3(.028,.041,.067) + float3(.041,.03,.062)*edge*edge;
+            frost += float3(.06,.08,.085)*saturate(a)*edge;
             float2 bend=p - radial*radius*(.14+.99*rim);
             float2 split=n*(.5+radius*.016);
             float3 ref;
@@ -74,7 +77,7 @@ fragment half4 glassFragment(Vertex vert [[stage_in]],
             glass += float3(.91,.99,1.)*(.84*arc+.62*gleam)*shine(z-radius*.053,radius*.026);
             glass += float3(.66,.85,1.)*shine(z-radius*.099,radius*.062)*arc*.42;
             glass += mint*.54*pow(saturate(dot(n,float2(-.77,.638))),18.)*shine(z-.074*radius,.034*radius);
-            glass += .24*foil*pow(edge,4.);
+            glass += .15*foil*pow(edge,4.);
             color=mix(color,glass,1.-smoothstep(-.86,.66,sdf));
         }
     }

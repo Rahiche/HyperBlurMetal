@@ -17,7 +17,9 @@
 		2C32C6AE44FB1B9827520EBF /* HyperBlurMetal in Frameworks */ = {isa = PBXBuildFile; productRef = DC6029D3AF49BDBF95975F27 /* HyperBlurMetal */; };
 		34B65A1233F9C11325CC5D84 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 374120F7F51C9E43D10B42BC /* Cocoa.framework */; };
 		37B3FFB3BDC5887C93F4B0C9 /* Artwork.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33E5FE72F9DD920E382DF117 /* Artwork.xcassets */; };
-		3A199600A5CDCE84413F6F9A /* Harbor.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = D2569050C5005072EB378FB5 /* Harbor.mp4 */; };
+		3A199600A5CDCE84413F6F9A /* Sintel.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = D2569050C5005072EB378FB5 /* Sintel.mp4 */; };
+		CA199600A5CDCE84413F6F9A /* Cosmos.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = CA569050C5005072EB378FB5 /* Cosmos.mp4 */; };
+		CB199600A5CDCE84413F6F9A /* FilmCredits.md in Resources */ = {isa = PBXBuildFile; fileRef = CB569050C5005072EB378FB5 /* FilmCredits.md */; };
 		49D3A8C9C64846EEC5CADF48 /* Artwork.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33E5FE72F9DD920E382DF117 /* Artwork.xcassets */; };
 		4BA9A2576146D7BC3441F930 /* Field.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46A9596B68362452BFFA12C9 /* Field.swift */; };
 		585DEA27480577CBF819CEF6 /* Recording.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A51FC40DA49606D336A07B2 /* Recording.swift */; };
@@ -26,7 +28,9 @@
 		79670CBACCEFE9425C08BE73 /* HyperBlurMetal in Frameworks */ = {isa = PBXBuildFile; productRef = 082EAD415085BDBFFB8ACF93 /* HyperBlurMetal */; };
 		7B05DB04D36601741AB628F1 /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AAFEAA99A8AA73ADEFAC14C /* Renderer.swift */; };
 		972A6B01B1A69F1168B3AA6D /* Instruments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AC63AA8AF7414463ED8A95 /* Instruments.swift */; };
-		98219735A07834B2A61C2063 /* Harbor.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = D2569050C5005072EB378FB5 /* Harbor.mp4 */; };
+		98219735A07834B2A61C2063 /* Sintel.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = D2569050C5005072EB378FB5 /* Sintel.mp4 */; };
+		CA219735A07834B2A61C2063 /* Cosmos.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = CA569050C5005072EB378FB5 /* Cosmos.mp4 */; };
+		CB219735A07834B2A61C2063 /* FilmCredits.md in Resources */ = {isa = PBXBuildFile; fileRef = CB569050C5005072EB378FB5 /* FilmCredits.md */; };
 		9DC8B6A896720FA456A8738A /* Glass.metal in Sources */ = {isa = PBXBuildFile; fileRef = E9725F9F3A57D101C6583BF4 /* Glass.metal */; };
 		CC9DB041297C40235558EE1D /* Glass.metal in Sources */ = {isa = PBXBuildFile; fileRef = E9725F9F3A57D101C6583BF4 /* Glass.metal */; };
 		D94DDAEC3B5617F880DF55BA /* Measure.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A27D4A4560AFC78C44CC92 /* Measure.swift */; };
@@ -45,7 +49,9 @@
 		8AAFEAA99A8AA73ADEFAC14C /* Renderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
 		A0F83DBE95B395370D8E8C4C /* Movie.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Movie.swift; sourceTree = "<group>"; };
 		D1A27D4A4560AFC78C44CC92 /* Measure.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Measure.swift; sourceTree = "<group>"; };
-		D2569050C5005072EB378FB5 /* Harbor.mp4 */ = {isa = PBXFileReference; includeInIndex = 1; path = Harbor.mp4; sourceTree = "<group>"; };
+		D2569050C5005072EB378FB5 /* Sintel.mp4 */ = {isa = PBXFileReference; includeInIndex = 1; path = Sintel.mp4; sourceTree = "<group>"; };
+		CA569050C5005072EB378FB5 /* Cosmos.mp4 */ = {isa = PBXFileReference; includeInIndex = 1; path = Cosmos.mp4; sourceTree = "<group>"; };
+		CB569050C5005072EB378FB5 /* FilmCredits.md */ = {isa = PBXFileReference; includeInIndex = 1; path = FilmCredits.md; sourceTree = "<group>"; };
 		E9725F9F3A57D101C6583BF4 /* Glass.metal */ = {isa = PBXFileReference; includeInIndex = 1; path = Glass.metal; sourceTree = "<group>"; };
 		FF59F752ED9D21E86EF1878D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -125,7 +131,9 @@
 		DA80B8158BBB7ECBD5A58BA2 /* Media */ = {
 			isa = PBXGroup;
 			children = (
-				D2569050C5005072EB378FB5 /* Harbor.mp4 */,
+				D2569050C5005072EB378FB5 /* Sintel.mp4 */,
+				CA569050C5005072EB378FB5 /* Cosmos.mp4 */,
+				CB569050C5005072EB378FB5 /* FilmCredits.md */,
 			);
 			name = Media;
 			path = Media;
@@ -222,7 +230,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				98219735A07834B2A61C2063 /* Harbor.mp4 in Resources */,
+				98219735A07834B2A61C2063 /* Sintel.mp4 in Resources */,
+				CA219735A07834B2A61C2063 /* Cosmos.mp4 in Resources */,
+				CB219735A07834B2A61C2063 /* FilmCredits.md in Resources */,
 				49D3A8C9C64846EEC5CADF48 /* Artwork.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -231,7 +241,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				3A199600A5CDCE84413F6F9A /* Harbor.mp4 in Resources */,
+				3A199600A5CDCE84413F6F9A /* Sintel.mp4 in Resources */,
+				CA199600A5CDCE84413F6F9A /* Cosmos.mp4 in Resources */,
+				CB199600A5CDCE84413F6F9A /* FilmCredits.md in Resources */,
 				37B3FFB3BDC5887C93F4B0C9 /* Artwork.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
