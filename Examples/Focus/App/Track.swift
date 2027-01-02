@@ -10,14 +10,31 @@ final class Studio {
   let scene, iris, truth: MTLComputePipelineState
   init(device: MTLDevice) throws {
     self.device = device
-    guard let queue = device.makeCommandQueue(), let lib = device.makeDefaultLibrary() else {
-      throw HyperBlurError.missingLibrary
-    }
+    #if SWIFT_PACKAGE
+      guard let queue = device.makeCommandQueue(),
+        let file = Bundle.module.url(forResource: "Glass", withExtension: "metal")
+      else { throw HyperBlurError.missingLibrary }
+      let options = MTLCompileOptions()
+      options.preprocessorMacros = ["EXPORT_ALL_PIXELS": NSNumber(value: 1)]
+      let lib = try device.makeLibrary(
+        source: String(contentsOf: file, encoding: .utf8), options: options)
+    #else
+      guard let queue = device.makeCommandQueue(), let lib = device.makeDefaultLibrary() else {
+        throw HyperBlurError.missingLibrary
+      }
+    #endif
     self.queue = queue
     filter = try HyperBlur(device: device)
     let loader = MTKTextureLoader(device: device)
     func load(_ name: String) throws -> MTLTexture {
-      try loader.newTexture(name: name, scaleFactor: 1, bundle: .main, options: [.SRGB: false])
+      #if SWIFT_PACKAGE
+        let photo = URL(fileURLWithPath: "Artwork.xcassets")
+          .appendingPathComponent(name + ".imageset").appendingPathComponent(name + ".jpg")
+        return try loader.newTexture(URL: photo, options: [.SRGB: false])
+      #else
+        return try loader.newTexture(
+          name: name, scaleFactor: 1, bundle: .main, options: [.SRGB: false])
+      #endif
     }
     city = try load("tokyo_neon")
     alps = try load("alpine_golden")

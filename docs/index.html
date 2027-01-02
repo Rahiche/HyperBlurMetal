@@ -10,26 +10,65 @@
     <meta name="theme-color" content="#08090c" />
     <meta
       name="description"
-      content="GPU blur, tilt-shift and masks for iOS and macOS. Explore ten SwiftUI scenes and compare Metal timings on iPhone and Mac."
+      content="Compare variable blur from HyperBlur and optimized MPS Pyramid. Inspect 4K outputs, scrub a focus pull and explore iPhone GPU timings."
     />
-    <meta property="og:title" content="HyperBlur Metal — Blur in real time." />
+    <meta
+      property="og:title"
+      content="HyperBlur Metal — Variable blur in real time."
+    />
     <meta
       property="og:image"
-      content="https://rahiche.github.io/HyperBlurMetal/assets/cover.jpg"
+      content="https://rahiche.github.io/HyperBlurMetal/assets/compare/cover.jpg"
     />
     <meta
       property="og:description"
-      content="A Swift package for glass panels, soft focus and video. Try the demos, then open them in Xcode."
+      content="Variable blur for iOS and macOS. Compare image quality and GPU time against optimized MPS Pyramid."
     />
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
-    <link rel="preload" as="image" href="assets/alpine_golden.webp" />
-    <link rel="preload" as="image" href="assets/weather.webp" />
-    <title>HyperBlur Metal — Real-time blur for iOS and macOS</title>
-    <link rel="stylesheet" href="style.css?v=2" />
-    <script defer src="app.js?v=2"></script>
+    <link
+      rel="preload"
+      as="image"
+      href="assets/compare/band-hyper-preview.webp"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="assets/compare/band-mps-preview.webp"
+    />
+    <title>HyperBlur Metal — Real-time variable blur for iOS and macOS</title>
+    <link rel="stylesheet" href="style.css?v=3" />
+    <script defer src="timings.js?v=3"></script>
+    <script defer src="app.js?v=3"></script>
   </head>
   <body>
     <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="tilt" viewBox="0 0 24 24">
+        <path d="m3 10 17-6M3 15l17-6M3 20l17-6" />
+      </symbol>
+      <symbol id="iris" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="4" />
+      </symbol>
+      <symbol id="pattern" viewBox="0 0 24 24">
+        <path d="M4 4v16M8 4v16m4-16v16m4-16v16m4-16v16" />
+      </symbol>
+      <symbol id="edge" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="4" />
+        <path
+          d="M12 3h5a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-5z"
+          fill="currentColor"
+        />
+      </symbol>
+      <symbol id="zoom" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15 15 6 6M7 10h6m-3-3v6" />
+      </symbol>
+      <symbol id="start" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M6 4l14 8-14 8z" />
+      </symbol>
+      <symbol id="stop" viewBox="0 0 24 24">
+        <path stroke-width="5" d="M7 5v14M17 5v14" />
+      </symbol>
       <symbol id="arrow" viewBox="0 0 24 24">
         <path d="M4 12h16m-7-7 7 7-7 7" />
       </symbol>
@@ -67,12 +106,20 @@
           ></a
         >
         <div class="links">
-          <button data-gallery>Demos</button><a href="#story">How it works</a
-          ><a href="#performance">Performance</a><a href="#install">Install</a>
+          <a href="#compare">Compare</a><a href="#story">Motion</a
+          ><a href="#performance">Performance</a><a href="#lab">Playground</a
+          ><a href="#studio">Demos</a>
         </div>
-        <a class="repository" href="https://github.com/Rahiche/HyperBlurMetal"
-          ><svg><use href="#git" /></svg>GitHub <svg><use href="#ext" /></svg
-        ></a>
+        <div class="navActions">
+          <a
+            href="https://github.com/Rahiche/HyperBlurMetal"
+            aria-label="GitHub"
+            class="git"
+            ><svg><use href="#git" /></svg></a
+          ><a class="installBtn" href="#install"
+            >Add to Xcode <svg><use href="#arrow" /></svg
+          ></a>
+        </div>
         <button
           class="mobile"
           aria-expanded="false"
@@ -83,180 +130,327 @@
       </nav>
     </header>
     <main id="main">
-      <section class="hero" id="top" aria-label="HyperBlur Metal">
-        <div class="scenery" aria-hidden="true">
-          <div class="landscape">
-            <img
-              src="assets/alpine_golden.webp"
-              fetchpriority="high"
-              alt=""
-            /><img class="haze" src="assets/alpine_golden-48.webp" alt="" />
-          </div>
-        </div>
-        <div class="shelter"></div>
-        <div class="heroIn limit">
-          <div class="intro">
+      <section class="compare" id="top" aria-label="Compare variable blur">
+        <div class="compareIn limit">
+          <div class="opening">
             <p class="platform">
               <span></span> Swift Package <b>·</b> iOS &amp; macOS
             </p>
-            <h1>Blur in<br /><em>real time.</em></h1>
-            <p class="sub">
-              Frosted glass, soft focus and video blur.<br />All on the GPU, in
-              one Swift package.
-            </p>
-            <div class="actions">
-              <a class="pill" href="#install"
-                >Add to Xcode <svg><use href="#arrow" /></svg
-              ></a>
-              <button class="pill secondary" data-gallery>
-                <svg><use href="#grid" /></svg>10 demos
-              </button>
-            </div>
+            <h1>Variable blur, <em>in real time.</em></h1>
           </div>
-          <div
-            class="deviceArea"
-            aria-label="Native examples"
-            aria-roledescription="carousel"
-            role="region"
-          >
-            <div class="device">
-              <i class="keys"></i>
-              <button
-                class="display"
-                aria-label="Disable blur for Forecast"
-                aria-pressed="false"
-              >
-                <img
-                  class="screen"
-                  src="assets/weather.webp"
-                  fetchpriority="high"
-                  alt="Alpine forecast with three frosted panels"
-                />
-                <span class="status" aria-hidden="true"
-                  ><b>9:41</b><i></i
-                  ><svg viewBox="0 0 66 16">
-                    <path
-                      fill="currentColor"
-                      stroke="none"
-                      d="M1 13V9h3v4zm5 0V7h3v6zm5 0V5h3v8zm5 0V3h3v10z"
-                    />
-                    <path
-                      d="M24 6q7-6 14 0M26.5 8.5q4.5-4 9 0m-7 2.6q2-2 4 0"
-                      stroke-width="2.4"
-                    />
-                    <rect
-                      x="44"
-                      y="3"
-                      rx="2.6"
-                      width="19"
-                      height="10"
-                      stroke-width="1.2"
-                    />
-                    <path stroke-width="1" d="M65 7v2" />
-                    <rect
-                      x="46"
-                      y="5"
-                      width="15"
-                      height="6"
-                      rx="1.4"
-                      fill="currentColor"
-                      stroke="none"
-                    /></svg
-                ></span>
-                <span class="home"></span><span class="before">Blur off</span>
-              </button>
-            </div>
-            <div class="pager">
-              <button class="circle prev" aria-label="Previous demo">
-                <svg><use href="#next" /></svg>
-              </button>
-              <button class="sceneLabel" data-gallery aria-label="Choose demo">
-                <span aria-live="polite" id="sceneName">Forecast</span
-                ><small id="sceneCount">01 / 10</small>
-              </button>
-              <button class="circle next" aria-label="Next demo">
-                <svg><use href="#next" /></svg>
-              </button>
-            </div>
-          </div>
-        </div>
-        <a class="scroll" href="#story"
-          ><svg><use href="#arrow" /></svg> Scroll to explore</a
-        >
-      </section>
-      <section class="story" id="story" aria-label="How it works">
-        <div class="fixedStage">
-          <div class="stage limit">
-            <div class="eyebrow">How it works</div>
-            <h2 id="stepTitle">
-              <span>Start with a texture.</span>
-              <span aria-hidden="true">Blur it once.</span>
-              <span aria-hidden="true">Share it across panels.</span>
-            </h2>
-            <div
-              class="photo"
-              aria-label="A street in Tokyo with adjustable blur"
-            >
-              <img
-                class="base"
-                alt="Shibuya by night"
-                src="assets/tokyo_neon.webp"
-                loading="lazy"
-              />
-              <img
-                class="soft"
-                alt=""
-                src="assets/tokyo_neon-12.webp"
-                loading="lazy"
-              />
-              <img
-                class="soft"
-                alt=""
-                src="assets/tokyo_neon-24.webp"
-                loading="lazy"
-              />
-              <img
-                class="soft"
-                alt=""
-                src="assets/tokyo_neon-40.webp"
-                loading="lazy"
-              />
-              <div class="travel">
-                <div class="tile place">
-                  <img
-                    alt=""
-                    class="tilePhoto"
-                    src="assets/tokyo_neon-40.webp"
-                  /><small>35°39′ N &nbsp; 139°42′ E</small
-                  ><strong>Shibuya</strong><span>Tokyo, Japan</span>
+          <div class="inspector" id="compare">
+            <div class="tools">
+              <div class="scenes" role="group" aria-label="Comparison scene">
+                <button aria-pressed="true">
+                  <svg><use href="#tilt" /></svg>Tilt shift
+                </button>
+                <button aria-pressed="false">
+                  <svg><use href="#iris" /></svg>Iris
+                </button>
+                <button aria-pressed="false">
+                  <svg><use href="#pattern" /></svg>Pattern
+                </button>
+                <button aria-pressed="false">
+                  <svg><use href="#edge" /></svg>Edge
+                </button>
+              </div>
+              <div class="viewTools">
+                <div
+                  class="switch views"
+                  role="group"
+                  aria-label="Display mode"
+                >
+                  <button aria-pressed="true">Image</button>
+                  <button aria-pressed="false">Error ×32</button>
                 </div>
-                <div class="tile time">
-                  <img
-                    alt=""
-                    class="tilePhoto"
-                    src="assets/tokyo_neon-40.webp"
-                  /><small>Local time</small><strong>19:42</strong>
-                </div>
-                <div class="tile route">
-                  <img
-                    alt=""
-                    class="tilePhoto"
-                    src="assets/tokyo_neon-40.webp"
-                  /><small>Next stop</small
-                  ><strong
-                    >Harajuku <svg><use href="#arrow" /></svg
-                  ></strong>
+                <div
+                  class="magnify"
+                  role="group"
+                  aria-label="Linked magnification"
+                >
+                  <svg aria-hidden="true"><use href="#zoom" /></svg>
+                  <button aria-pressed="true">1×</button>
+                  <button aria-pressed="false">4×</button>
+                  <button aria-pressed="false">12×</button>
                 </div>
               </div>
             </div>
-            <div class="steps" role="group" aria-label="Rendering steps">
-              <button aria-pressed="true" data-step="0"><i>1</i> Source</button
-              ><button aria-pressed="false" data-step="1"><i>2</i> Blur</button
-              ><button aria-pressed="false" data-step="2">
-                <i>3</i> Reuse
+            <div class="pair">
+              <figure>
+                <button
+                  class="viewport"
+                  aria-label="Inspect HyperBlur. Click to zoom. Use arrow keys to pan."
+                  aria-describedby="explore"
+                >
+                  <img
+                    class="capture"
+                    src="assets/compare/band-hyper-preview.webp"
+                    alt="Tilt-shift over an alpine lake, rendered by HyperBlur"
+                    fetchpriority="high"
+                  />
+                  <span class="badge"><span class="dot"></span>HyperBlur</span>
+                  <span class="pin" aria-hidden="true"></span>
+                </button>
+                <figcaption>
+                  <span class="metric">Median GPU time</span
+                  ><strong>2.985 ms</strong>
+                </figcaption>
+                <div class="track"><i></i></div>
+              </figure>
+              <figure>
+                <button
+                  class="viewport"
+                  aria-label="Inspect optimized MPS Pyramid. Click to zoom. Use arrow keys to pan."
+                  aria-describedby="explore"
+                >
+                  <img
+                    class="capture"
+                    src="assets/compare/band-mps-preview.webp"
+                    alt="The same scene rendered by optimized MPS Pyramid"
+                    fetchpriority="high"
+                  />
+                  <span class="badge"
+                    ><span class="dot"></span
+                    ><span
+                      ><span class="wideLabel">Optimized </span>MPS
+                      Pyramid</span
+                    ></span
+                  >
+                  <span class="pin" aria-hidden="true"></span>
+                </button>
+                <figcaption>
+                  <span class="metric">Median GPU time</span
+                  ><strong>3.466 ms</strong>
+                </figcaption>
+                <div class="track"><i></i></div>
+              </figure>
+            </div>
+            <div class="readout">
+              <div id="comparisonResult" aria-live="polite">
+                <strong>13.9% less GPU time</strong> with HyperBlur
+              </div>
+              <p id="explore">
+                Tap to zoom both images. Choose Error ×32 to reveal differences.
+              </p>
+              <span id="loadState" role="status"></span>
+            </div>
+            <details class="evidence">
+              <summary>
+                <span id="provenance">iPhone 16 Pro · 4K · 6 blur levels</span>
+                <svg><use href="#next" /></svg>
+              </summary>
+              <div>
+                <p>
+                  <strong>Image quality</strong> · Native 4K renders on Apple
+                  M3. At 1× you see scaled previews. Zoom loads the lossless 4K
+                  originals. Both use the same source, mask and six blur
+                  strengths from 12 to 60 px.
+                </p>
+                <p>
+                  <strong>Error ×32</strong> · Each pixel shows the mean
+                  absolute RGB difference from a direct Gaussian at that
+                  location. Brightness is multiplied by 32 and capped at white.
+                  Numbers use the whole image on a 0–255 scale, even when
+                  zoomed.
+                </p>
+                <p>
+                  <strong>GPU time</strong> · The iPhone ran 240 pairs of moving
+                  photo frames per workload. The pattern and edge tests measure
+                  image quality only.
+                  <a href="#performance">Inspect the timings</a> ·
+                  <a
+                    href="https://github.com/Rahiche/HyperBlurMetal/tree/main/Examples/Focus#website-comparisons"
+                    >Render the comparisons</a
+                  >
+                </p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section id="story" class="motionDemo limit">
+        <div class="sectionIntro">
+          <div>
+            <div class="eyebrow">Focus in motion</div>
+            <h2>Follow the <em>focus.</em></h2>
+          </div>
+          <p>
+            Slide the divider to compare. <br />Scrub through the same focus
+            pull.
+          </p>
+        </div>
+        <div class="wipe">
+          <video
+            aria-hidden="true"
+            id="pairedMovie"
+            muted
+            playsinline
+            loop
+            preload="none"
+            src="assets/compare/focus.mp4"
+          ></video>
+          <canvas
+            id="motionFrame"
+            width="1152"
+            height="648"
+            aria-label="Moving focus on a Tokyo street. HyperBlur on the left and optimized MPS Pyramid on the right."
+          ></canvas>
+          <span class="badge"><span class="dot"></span>HyperBlur</span>
+          <span class="badge"
+            ><span class="dot"></span
+            ><span
+              ><span class="wideLabel">Optimized </span>MPS Pyramid</span
+            ></span
+          >
+          <div class="divider">
+            <i
+              ><svg><use href="#next" /></svg><svg><use href="#next" /></svg
+            ></i>
+          </div>
+          <input
+            id="split"
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            aria-label="Comparison divider, percent HyperBlur"
+          />
+        </div>
+        <div class="transport">
+          <button class="movieControl" aria-label="Play focus pull">
+            <svg><use href="#start" /></svg>
+          </button>
+          <input
+            type="range"
+            min="0"
+            max="179"
+            step="1"
+            value="0"
+            id="scrub"
+            aria-label="Focus pull frame"
+          />
+          <output for="scrub" id="counter">001 / 180</output>
+        </div>
+        <p class="caption" id="movieNote">
+          Synchronized Metal renders · Compressed for playback ·
+          <a href="#compare">Inspect lossless stills</a>
+        </p>
+      </section>
+
+      <section class="performance" id="performance">
+        <div class="limit performanceIn">
+          <div class="sectionIntro">
+            <div>
+              <div class="eyebrow">iPhone 16 Pro · 240 paired frames</div>
+              <h2>Time on the <em>GPU.</em></h2>
+            </div>
+            <p>Blur and composition, in milliseconds. <br />Lower is faster.</p>
+          </div>
+          <div class="controls">
+            <div
+              class="workloads switch"
+              role="group"
+              aria-label="Select measured workload"
+            >
+              <button aria-pressed="true">4K tilt · 6 levels</button
+              ><button aria-pressed="false">4K iris · 6 levels</button
+              ><button aria-pressed="false">4K tilt · 3 levels</button
+              ><button aria-pressed="false">1080p tilt · 6 levels</button>
+            </div>
+            <div
+              class="statistics switch"
+              role="group"
+              aria-label="GPU time statistic"
+            >
+              <button aria-pressed="true">Median</button
+              ><button
+                aria-pressed="false"
+                title="95% of samples finished within this time"
+              >
+                95th percentile
               </button>
             </div>
           </div>
+          <div class="perfBody">
+            <div class="savings" aria-live="polite">
+              <strong id="percent">13.9%</strong>
+              <span>less GPU time with HyperBlur</span>
+              <small id="headroom">0.481 ms saved per frame</small>
+            </div>
+            <div class="chart">
+              <div class="barTitle">
+                <span>HyperBlur</span><strong id="hb">2.985 ms</strong>
+              </div>
+              <div class="meter"><i></i></div>
+              <div class="barTitle">
+                <span>Optimized MPS Pyramid</span
+                ><strong id="mps">3.466 ms</strong>
+              </div>
+              <div class="meter gray"><i></i></div>
+            </div>
+          </div>
+          <div class="samples">
+            <div class="traceHead">
+              <span id="frameNo">Frame 120</span>
+              <span
+                ><span class="dot"></span>HyperBlur <b id="frameH"></b
+              ></span>
+              <span
+                ><span class="dot"></span>MPS Pyramid <b id="frameM"></b
+              ></span>
+            </div>
+            <div class="trace">
+              <svg
+                viewBox="0 0 960 150"
+                preserveAspectRatio="none"
+                aria-label="Individual GPU durations for all 240 matched frames"
+              >
+                <path class="rule" d="M0 1H960M0 75H960M0 149H960" />
+                <path id="lineM" />
+                <path id="lineH" />
+              </svg>
+              <i></i>
+              <input
+                type="range"
+                min="1"
+                max="240"
+                value="120"
+                id="sample"
+                aria-label="Inspect matched frame"
+              />
+            </div>
+            <div class="scale">
+              <span>1</span>Drag to inspect each frame<span>240</span>
+            </div>
+          </div>
+          <details class="evidence">
+            <summary>
+              How we measured <svg><use href="#next" /></svg>
+            </summary>
+            <div>
+              <p>
+                <strong>Same input</strong> · Each pair uses the same moving
+                image, focus mask and output size. The test alternates which
+                method runs first and discards 20 warmups per method.
+              </p>
+              <p>
+                <strong>Optimized MPS</strong> · Apple’s Gaussian pyramid builds
+                smaller images. Wide blurs run at one eighth the width and
+                height. HyperBlur uses coarser grids as blur increases. Both
+                share the final compositor.
+              </p>
+              <p>
+                <strong>Scope</strong> · GPU time includes rebuilding each
+                method’s blur levels. It excludes video decoding, mask
+                generation and display. The 95th percentile shows slower frames.
+                <a
+                  href="https://github.com/Rahiche/hyperblur/tree/main/native/HyperBlurMetal/Bench"
+                  >Methods and raw data ↗</a
+                >
+              </p>
+            </div>
+          </details>
         </div>
       </section>
       <section id="lab" class="lab limit">
@@ -280,7 +474,9 @@
             step="1"
             value="40"
           />
-          <small>Preview blends five Metal captures.</small>
+          <small
+            >Illustrative preview blends five uniform Metal captures.</small
+          >
           <button class="play">
             <svg viewBox="0 0 28 28">
               <circle cx="14" cy="14" r="12" />
@@ -341,86 +537,97 @@
           >Arrow keys move the center of focus. Home resets the center.</span
         >
       </section>
-      <section class="performance" id="performance">
-        <div class="limit perfIn">
-          <div>
-            <div class="eyebrow">GPU time saved per frame</div>
-            <h2 id="speed">1.13 ms</h2>
-            <p class="saving">
-              <strong id="percent">34.5%</strong> less time on blur than Apple
-              MPS.
-            </p>
-            <div
-              role="group"
-              class="switch devices"
-              aria-label="Benchmark device"
-            >
-              <button aria-pressed="true">iPhone 16 Pro</button>
-              <button aria-pressed="false">Mac M3</button>
+      <section class="hero" id="studio" aria-label="Studio demos">
+        <div class="scenery" aria-hidden="true">
+          <div class="landscape">
+            <img src="assets/alpine_golden.webp" loading="lazy" alt="" /><img
+              class="haze"
+              src="assets/alpine_golden-48.webp"
+              alt=""
+            />
+          </div>
+        </div>
+        <div class="shelter"></div>
+        <div class="heroIn limit">
+          <div class="intro">
+            <p class="platform"><span></span> HyperBlur Studio</p>
+            <h2>Ten demos.<br /><em>One package.</em></h2>
+            <p class="sub">Swipe to explore. Tap the phone to toggle blur.</p>
+            <div class="actions">
+              <a class="pill" href="#install"
+                >Add to Xcode <svg><use href="#arrow" /></svg
+              ></a>
+              <button class="pill secondary" data-gallery>
+                <svg><use href="#grid" /></svg>10 demos
+              </button>
             </div>
           </div>
-          <div class="chart">
-            <div class="budget">
-              <span id="interval">8.33 ms per frame</span>
-              <div
-                role="group"
-                class="switch rates"
-                aria-label="Target refresh rate"
+          <div
+            class="deviceArea"
+            aria-label="Native examples"
+            aria-roledescription="carousel"
+            role="region"
+          >
+            <div class="device">
+              <i class="keys"></i>
+              <button
+                class="display"
+                aria-label="Disable blur for Forecast"
+                aria-pressed="false"
               >
-                <button aria-pressed="true">120 Hz</button>
-                <button aria-pressed="false">60 Hz</button>
-              </div>
+                <img
+                  class="screen"
+                  src="assets/weather.webp"
+                  loading="lazy"
+                  alt="Alpine forecast with three frosted panels"
+                />
+                <span class="status" aria-hidden="true"
+                  ><b>9:41</b><i></i
+                  ><svg viewBox="0 0 66 16">
+                    <path
+                      fill="currentColor"
+                      stroke="none"
+                      d="M1 13V9h3v4zm5 0V7h3v6zm5 0V5h3v8zm5 0V3h3v10z"
+                    />
+                    <path
+                      d="M24 6q7-6 14 0M26.5 8.5q4.5-4 9 0m-7 2.6q2-2 4 0"
+                      stroke-width="2.4"
+                    />
+                    <rect
+                      x="44"
+                      y="3"
+                      rx="2.6"
+                      width="19"
+                      height="10"
+                      stroke-width="1.2"
+                    />
+                    <path stroke-width="1" d="M65 7v2" />
+                    <rect
+                      x="46"
+                      y="5"
+                      width="15"
+                      height="6"
+                      rx="1.4"
+                      fill="currentColor"
+                      stroke="none"
+                    /></svg
+                ></span>
+                <span class="home"></span><span class="before">Blur off</span>
+              </button>
             </div>
-            <div class="barTitle">
-              HyperBlur Metal <strong id="hb">2.153 ms</strong>
+            <div class="pager">
+              <button class="circle prev" aria-label="Previous demo">
+                <svg><use href="#next" /></svg>
+              </button>
+              <button class="sceneLabel" data-gallery aria-label="Choose demo">
+                <span aria-live="polite" id="sceneName">Forecast</span
+                ><small id="sceneCount">01 / 10</small>
+              </button>
+              <button class="circle next" aria-label="Next demo">
+                <svg><use href="#next" /></svg>
+              </button>
             </div>
-            <div class="meter"><i></i></div>
-            <div class="barTitle">
-              Apple MPS <strong id="mps">3.287 ms</strong>
-            </div>
-            <div class="meter gray"><i></i></div>
-            <p class="headroom" aria-live="polite">
-              That saves <strong id="share">13.6%</strong> of a frame for
-              animation and compositing.
-            </p>
-            <p id="method">Median · Uniform blur · 4096 × 1744 · 32 px</p>
-            <a
-              id="data"
-              class="textLink"
-              href="https://github.com/Rahiche/HyperBlurMetal/tree/main/Examples/Glass#recorded-runs"
-            >
-              View timings for 60 matched Sintel frames
-              <svg><use href="#ext" /></svg>
-            </a>
           </div>
-          <details class="decision">
-            <summary>When should I use Apple MPS?</summary>
-            <div>
-              <p>
-                <strong>Start with MPS</strong> if a uniform blur fits your
-                frame budget. It’s built in. Both filters can share one blurred
-                texture across panels.
-              </p>
-              <p>
-                <strong>Try HyperBlur</strong> for wide blur (12–80 px), a focus
-                band or a custom mask. It filters at reduced resolution. Compare
-                edges and highlights on your device.
-              </p>
-              <p>
-                <strong>Will it feel smoother?</strong> On iPhone 16 Pro, both
-                hit 120 fps with
-                <a
-                  href="https://github.com/Rahiche/hyperblur/tree/main/metal/HyperBlur%20Findings/Single%20blur"
-                  >one shared blur</a
-                >. With
-                <a
-                  href="https://github.com/Rahiche/hyperblur/tree/main/metal/Glass%20Harbor%20Stress"
-                  >20 independent blurs</a
-                >
-                in a stress test, HyperBlur hit 120 fps and MPS averaged 101.
-              </p>
-            </div>
-          </details>
         </div>
       </section>
       <section class="examples limit">
@@ -466,8 +673,8 @@
           <div class="codeblock">
             <div class="codeNav">
               <div class="tabs">
-                <button aria-pressed="true">Still image</button
-                ><button aria-pressed="false">Tilt-shift</button
+                <button aria-pressed="true">Tilt shift</button
+                ><button aria-pressed="false">Mask</button
                 ><button aria-pressed="false">Metal</button>
               </div>
               <button data-copy="snippet" aria-label="Copy Swift example">
@@ -477,9 +684,12 @@
             <pre><code id="snippet">import HyperBlurMetal
 
 let renderer = try HyperBlur.ImageRenderer()
-let result = try await renderer.render(photo, effect: .blur(32))</code></pre>
+let result = try await renderer.render(photo,
+    effect: .tiltShift(center: 0.5, slope: 0.15, strength: 48)
+)</code></pre>
             <span id="usage"
-              >Pass a CGImage. Reuse the renderer for the next image.</span
+              >Center and slope use normalized coordinates. Strength is in
+              source pixels.</span
             >
           </div>
           <div class="installLinks">

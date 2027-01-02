@@ -31,13 +31,22 @@ kernel void iris(texture2d<half,access::write> out,constant float4 &pose,uint2 p
 // Independent reference, computed only after timing. One actual discrete
 // Gaussian per location. No pyramid, strength stack or interpolation.
 kernel void truth(texture2d<float,access::read> source,texture2d<half> mask,
-                  device float4 *values,constant float4 &config,uint id [[thread_position_in_grid]]){
+                  device float4 *values,constant float4 &config,
+#ifdef EXPORT_ALL_PIXELS
+                  constant uint &start,
+#endif
+                  uint id [[thread_position_in_grid]]){
     uint2 size=uint2(source.get_width(),source.get_height());
+#ifdef EXPORT_ALL_PIXELS
+    // Offline comparison computes the same reference at every pixel in strips.
+    uint2 p=uint2(id%size.x, start+id/size.x);
+#else
     uint2 tile=uint2(id%64,id/64);
     uint r=id*747796405u+2891336453u;
     r=((r>>((r>>28u)+4u))^r)*277803737u;
     uint2 p=uint2((float2(tile)+float2(r&65535u,r>>16u)/65536.f)*float2(size)/float2(64,32));
     p=min(p,size-1);
+#endif
     float2 uv=(float2(p)+.5f)/float2(size);
     float a=config.w==0 ? smoothstep(.062f,.44f,abs(uv.y-config.x-config.y*(uv.x-.5f)))
                          : float(mask.sample(photo,uv).r);

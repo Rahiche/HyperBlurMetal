@@ -101,8 +101,14 @@ function warmNeighbors() {
     img.src = assets(name);
   }
 }
-if (document.readyState === "complete") warmNeighbors();
-else addEventListener("load", warmNeighbors, { once: true });
+new IntersectionObserver(
+  ([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    warmNeighbors();
+    observer.disconnect();
+  },
+  { rootMargin: "240px" },
+).observe(phone);
 
 let visible = 0,
   showingOriginal = false;
@@ -222,15 +228,14 @@ for (const [i, [image, name]] of scenes.entries()) {
     dialog.close();
     choose(i);
     phone.focus({ preventScroll: true });
-    if (innerWidth > 700) window.scrollTo({ top: 0 });
-    else $(".deviceArea").scrollIntoView({ block: "center" });
+    $(".deviceArea").scrollIntoView({ block: "center" });
   };
   $(".thumbs").append(item);
 }
 all("[data-gallery]").forEach((b) => (b.onclick = () => dialog.showModal()));
 $(".dialogTop button").onclick = () => dialog.close();
 const movie = $(".movie"),
-  video = $("video");
+  video = $(".movie video");
 $(".play").onclick = () => {
   movie.showModal();
   video.currentTime = 0;
@@ -264,92 +269,430 @@ function pressed(group, index) {
     button.setAttribute("aria-pressed", i === index),
   );
 }
-const story = $(".story"),
-  stage = $(".fixedStage"),
-  photo = $(".photo");
-const titles = all("#stepTitle span"),
-  steps = all(".steps button");
-const stepPositions = [0, 0.48, 1];
-const layers = all(".soft"),
-  tiles = all(".tile");
-let selected = -1,
-  start,
-  distance,
-  lastProgress;
-function measure() {
-  start = story.getBoundingClientRect().top + scrollY;
-  distance = Math.max(1, story.offsetHeight - stage.offsetHeight);
-  const width = photo.clientWidth,
-    height = photo.clientHeight;
-  const positions = tiles.map((tile) => [tile.offsetLeft, tile.offsetTop]);
-  tiles.forEach((tile, i) => {
-    const [left, top] = positions[i];
-    Object.assign(tile.querySelector("img").style, {
-      width: width + "px",
-      height: height + "px",
-      left: -left + "px",
-      top: -top + "px",
-    });
+// The two traces have the same source frames in the same order.
+const workloads = ["band", "iris", "three", "hd"];
+function statistic(samples, tail = false) {
+  const sorted = [...samples].sort((a, b) => a - b);
+  const mid = sorted.length / 2;
+  return tail
+    ? sorted[Math.ceil(0.95 * sorted.length) - 1]
+    : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+const ms = (n) => (Math.round(n * 1000) / 1000).toFixed(3) + " ms";
+const saving = (a, b) => (100 * (1 - a / b)).toFixed(1) + "%";
+function bindOptions(group, select) {
+  all(group + " button").forEach((button, i) => {
+    button.onclick = () => {
+      pressed(group + " button", i);
+      select(i);
+    };
   });
-  update();
 }
-function smooth(t) {
-  t = clamp(t);
-  return t * t * (3 - 2 * t);
-}
-// All visual states are reversible functions of native scroll position.
-function renderStory(t) {
-  if (t === lastProgress) return;
-  lastProgress = t;
-  const index = t < 0.22 ? 0 : t < 0.66 ? 1 : 2;
-  if (index !== selected) {
-    titles.forEach((title, i) =>
-      title.setAttribute("aria-hidden", i !== index),
+
+function setupComparison() {
+  // Mean absolute error from the complete M3 outputs in Examples/Focus/Export.
+  const samples = [
+    {
+      name: "band",
+      label: "Alpine tilt shift",
+      error: [0.400879896, 0.472173944],
+      point: [0.44, 0.235],
+    },
+    {
+      name: "iris",
+      label: "Tokyo iris",
+      error: [0.454306155, 0.548299427],
+      point: [0.775, 0.47],
+    },
+    {
+      name: "pattern",
+      label: "Fine pattern",
+      error: [0.959844863, 2.096965425],
+      point: [0.49, 0.43],
+    },
+    {
+      name: "edge",
+      label: "Hard edge",
+      error: [0.033639503, 0.026799218],
+      point: [0.5, 0.29],
+    },
+  ];
+  const panels = all(".viewport"),
+    figures = all(".pair figure");
+  const planes = panels.map((panel) => {
+    const plane = document.createElement("span");
+    plane.className = "plane";
+    panel.prepend(plane);
+    plane.append(panel.querySelector("img"));
+    return plane;
+  });
+  const pair = $(".pair"),
+    feedback = $("#loadState"),
+    magnifications = [1, 4, 12];
+  let scene = 0,
+    error = false,
+    zoom = 1,
+    pos = [0.5, 0.5],
+    last = "band-preview",
+    seq = 0;
+  let gesture, panFrame;
+  function describe() {
+    const preset = samples[scene],
+      showTime = !error && !!timings[preset.name];
+    const values = showTime
+      ? timings[preset.name].map((v) => statistic(v))
+      : preset.error;
+    const [a, b] = values;
+    const high = Math.max(a, b),
+      low = Math.min(a, b);
+    figures.forEach((el, i) => {
+      el.querySelector(".metric").textContent = showTime
+        ? "Median GPU time"
+        : "Mean RGB error";
+      el.querySelector("strong").textContent = showTime
+        ? ms(values[i])
+        : values[i].toFixed(3);
+      el.querySelector(".track i").style.transform =
+        "scaleX(" + values[i] / high + ")";
+    });
+    const score = document.createElement("strong");
+    score.textContent =
+      saving(low, high) + (showTime ? " less GPU time" : " lower mean error");
+    $("#comparisonResult").replaceChildren(
+      score,
+      a < b ? " with HyperBlur" : " with MPS Pyramid",
     );
-    pressed(".steps button", index);
-    selected = index;
+    $("#provenance").textContent = showTime
+      ? "iPhone 16 Pro · 4K · 6 blur levels"
+      : "Apple M3 · 4K · Direct Gaussian reference";
+    $("#explore").textContent = error
+      ? "Brighter pixels show larger errors. Values cover the full image."
+      : zoom > 1
+        ? "Drag to pan. Tap to reset."
+        : "Tap to zoom both images. Choose Error ×32 to reveal differences.";
+    pair.classList.toggle("zoomed", zoom > 1);
   }
-  const blur = Math.min(clamp((t - 0.005) / 0.415), clamp((0.92 - t) / 0.38));
-  layers.forEach((layer, i) => {
-    layer.style.opacity = smooth(blur * layers.length - i);
-  });
-  tiles.forEach((tile, i) => {
-    tile.style.opacity = smooth((t - 0.55 - i * 0.09) / 0.21);
-  });
-}
-function update() {
-  const y = scrollY;
-  header.classList.toggle("dark", y > 48);
-  if (!motion.matches) renderStory(clamp((y - start) / distance));
-  else if (selected < 0) renderStory(0);
-}
-steps.forEach((button, i) => {
-  button.onclick = () => {
-    const t = stepPositions[i];
-    if (motion.matches) renderStory(t);
-    else window.scrollTo({ top: start + t * distance });
+  const bounds = () => {
+    const rect = panels[0].getBoundingClientRect();
+    const w = (rect.height * 16) / 9,
+      h = rect.height;
+    return { w, h, ratio: rect.width / w };
   };
-});
-let queued = false;
-addEventListener(
-  "scroll",
-  () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      update();
+  function transform(animate = false) {
+    const { w, h, ratio } = bounds();
+    const limit = [ratio / (2 * zoom), 0.5 / zoom];
+    pos = pos.map((v, i) => Math.max(limit[i], Math.min(1 - limit[i], v)));
+    const move =
+      "translate3d(" +
+      w * (ratio / 2 - pos[0] * zoom) +
+      "px," +
+      h * (0.5 - pos[1] * zoom) +
+      "px,0) scale(" +
+      zoom +
+      ")";
+    for (const plane of planes) {
+      plane.style.transition = animate
+        ? "transform .36s cubic-bezier(.2,.7,.2,1)"
+        : "none";
+      plane.style.transform = move;
+    }
+  }
+  new ResizeObserver(() => transform()).observe(panels[0]);
+
+  // Never show two different scenes or two different resolutions together.
+  async function refresh() {
+    const id = ++seq;
+    const preset = samples[scene];
+    const suffix = (error ? "-error" : "") + (zoom === 1 ? "-preview" : "");
+    const key = preset.name + suffix;
+    if (key === last) {
+      feedback.textContent = "";
+      describe();
+      return;
+    }
+    const imgs = ["hyper", "mps"].map((method, i) => {
+      const img = new Image();
+      img.className = "capture";
+      img.alt =
+        preset.label +
+        " · " +
+        (i ? "MPS Pyramid" : "HyperBlur") +
+        (error ? " · amplified absolute error" : "");
+      img.src =
+        "assets/compare/" + preset.name + "-" + method + suffix + ".webp";
+      return img;
     });
-  },
-  { passive: true },
-);
-const sizes = new ResizeObserver(measure);
-[$(".hero"), story, stage, photo].forEach((el) => sizes.observe(el));
-motion.addEventListener("change", () => {
-  if (motion.matches) renderStory(stepPositions[selected]);
-  measure();
+    feedback.textContent = zoom > 1 ? "Loading 4K pair…" : "Loading pair…";
+    try {
+      await Promise.all(imgs.map((img) => img.decode()));
+    } catch {
+      if (id !== seq) return;
+      feedback.textContent =
+        "Couldn’t load this pair. Tap the option again to retry.";
+      return;
+    }
+    if (id !== seq) return;
+    planes.forEach((plane, i) => {
+      const old = plane.lastElementChild;
+      plane.append(imgs[i]);
+      if (motion.matches) old.remove();
+      else
+        imgs[i].animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 240,
+        }).onfinish = () => old.remove();
+    });
+    last = key;
+    feedback.textContent = "";
+    describe();
+  }
+  function magnify(level, at) {
+    if (level === 1) pos = [0.5, 0.5];
+    else if (at) pos = at;
+    else if (zoom === 1) pos = samples[scene].point;
+    zoom = level;
+    pair.classList.toggle("zoomed", zoom > 1);
+    pressed(".magnify button", magnifications.indexOf(zoom));
+    transform(true);
+    refresh();
+  }
+  bindOptions(".scenes", (i) => {
+    if (scene !== i) {
+      scene = i;
+      if (zoom > 1) pos = samples[i].point;
+      else pos = [0.5, 0.5];
+      transform(true);
+      if (i < 2) selectWorkload(i);
+    }
+    refresh();
+  });
+  bindOptions(".views", (i) => {
+    error = !!i;
+    refresh();
+  });
+  bindOptions(".magnify", (i) => magnify(magnifications[i]));
+  function pan(next) {
+    pos = next;
+    if (!panFrame)
+      panFrame = requestAnimationFrame(() => {
+        panFrame = null;
+        transform();
+      });
+  }
+  for (const panel of panels) {
+    panel.onpointerdown = (e) => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      panel.setPointerCapture(e.pointerId);
+      gesture = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        start: pos,
+        ...bounds(),
+      };
+    };
+    panel.onpointermove = (e) => {
+      const r = panel.getBoundingClientRect();
+      pair.style.setProperty("--px", e.clientX - r.left + "px");
+      pair.style.setProperty("--py", e.clientY - r.top + "px");
+      pair.classList.toggle("pointing", e.pointerType === "mouse");
+      if (gesture?.id !== e.pointerId) return;
+      const dx = e.clientX - gesture.x,
+        dy = e.clientY - gesture.y;
+      if (Math.hypot(dx, dy) < 5 && !gesture.moved) return;
+      gesture.moved = true;
+      pan([
+        gesture.start[0] - dx / (gesture.w * zoom),
+        gesture.start[1] - dy / (gesture.h * zoom),
+      ]);
+    };
+    panel.onpointerleave = () => pair.classList.remove("pointing");
+    panel.onpointercancel = () => {
+      gesture = null;
+    };
+    panel.onpointerup = (e) => {
+      if (gesture?.id !== e.pointerId) return;
+      if (!gesture.moved) {
+        const rect = panel.querySelector(".plane").getBoundingClientRect();
+        const x = (e.clientX - rect.x) / rect.width;
+        const y = (e.clientY - rect.y) / rect.height;
+        magnify(zoom > 1 ? 1 : 4, [x, y]);
+      }
+      gesture = null;
+    };
+    panel.onclick = (e) => {
+      if (e.detail === 0) magnify(zoom > 1 ? 1 : 4);
+    };
+    panel.onkeydown = (e) => {
+      if (e.key === "Escape" || e.key === "Home") {
+        magnify(1);
+        return;
+      }
+      const arrows = {
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+      };
+      if (!arrows[e.key]) return;
+      e.preventDefault();
+      pan(pos.map((v, i) => v + (arrows[e.key][i] * 0.1) / zoom));
+    };
+  }
+  describe();
+}
+
+let workload = 0,
+  tail = false;
+function inspectFrame() {
+  const frame = $("#sample"),
+    n = frame.valueAsNumber - 1;
+  const [hb, mps] = timings[workloads[workload]].map((values) => ms(values[n]));
+  $("#frameH").textContent = hb;
+  $("#frameM").textContent = mps;
+  $("#frameNo").textContent = "Frame " + (n + 1);
+  frame.setAttribute(
+    "aria-valuetext",
+    "Frame " + (n + 1) + ", HyperBlur " + hb + ", MPS Pyramid " + mps,
+  );
+  $(".trace i").style.left = (n / 239) * 100 + "%";
+}
+function selectWorkload(index) {
+  workload = index;
+  pressed(".workloads button", index);
+  const sets = timings[workloads[index]];
+  const [hb, mps] = sets.map((s) => statistic(s, tail));
+  $("#hb").textContent = ms(hb);
+  $("#mps").textContent = ms(mps);
+  $("#percent").textContent = saving(hb, mps);
+  $("#headroom").textContent =
+    ms(mps - hb) +
+    (tail ? " saved at the 95th percentile" : " saved at the median");
+  for (const [i, key] of ["H", "M"].entries()) {
+    const points = sets[i].map((v, j) =>
+      [(j * 960) / 239, 149 - (v * 148) / 5].map((n) => n.toFixed(2)).join(","),
+    );
+    $("#line" + key).setAttribute("d", "M" + points.join("L"));
+    all(".meter i")[i].style.transform =
+      "scaleX(" + statistic(sets[i], tail) / 5 + ")";
+  }
+  inspectFrame();
+}
+bindOptions(".workloads", selectWorkload);
+bindOptions(".statistics", (i) => {
+  tail = !!i;
+  selectWorkload(workload);
 });
-measure();
+$("#sample").oninput = inspectFrame;
+selectWorkload(0);
+setupComparison();
+
+function setupMotion() {
+  const film = $("#pairedMovie"),
+    control = $(".movieControl"),
+    scrub = $("#scrub"),
+    split = $("#split");
+  const frame = $("#motionFrame"),
+    ctx = frame.getContext("2d");
+  const { width: w, height: h } = frame;
+  let playing = false,
+    tick,
+    interacted = false,
+    visible = false;
+  const poster = new Image();
+  poster.onload = paint;
+  function paint() {
+    const source = film.readyState >= 2 ? film : poster;
+    if (source === poster && !poster.naturalWidth) return;
+    const cut = Math.round((w * split.valueAsNumber) / 100);
+    if (cut) ctx.drawImage(source, 0, 0, cut, h, 0, 0, cut, h);
+    if (cut < w)
+      ctx.drawImage(source, w + cut, 0, w - cut, h, cut, 0, w - cut, h);
+    if (source === poster) return;
+    const number = Math.min(179, Math.floor(film.currentTime * 30 + 0.0001));
+    if (!film.paused) scrub.value = number;
+    $("#counter").textContent = String(number + 1).padStart(3, "0") + " / 180";
+  }
+  function updateSplit() {
+    $(".divider").style.left = split.value + "%";
+    split.setAttribute("aria-valuetext", split.value + "% HyperBlur");
+    paint();
+  }
+  function draw() {
+    if (!playing) return;
+    paint();
+    tick = film.requestVideoFrameCallback
+      ? film.requestVideoFrameCallback(draw)
+      : requestAnimationFrame(draw);
+  }
+  function playback(active) {
+    if (tick !== undefined) {
+      if (film.cancelVideoFrameCallback) film.cancelVideoFrameCallback(tick);
+      else cancelAnimationFrame(tick);
+    }
+    playing = active;
+    control.setAttribute(
+      "aria-label",
+      active ? "Pause focus pull" : "Play focus pull",
+    );
+    control
+      .querySelector("use")
+      .setAttribute("href", active ? "#stop" : "#start");
+    if (active) draw();
+  }
+  const play = () => film.play().catch(() => playback(false));
+  film.onplay = () => playback(true);
+  film.onpause = () => playback(false);
+  film.onloadeddata = film.onseeked = paint;
+  film.onerror = () => {
+    $("#movieNote").textContent = "Video unavailable. Reload to try again.";
+  };
+  control.onclick = () => {
+    interacted = true;
+    if (film.paused) play();
+    else film.pause();
+  };
+  split.oninput = updateSplit;
+  scrub.oninput = () => {
+    interacted = true;
+    film.pause();
+    film.currentTime = (scrub.valueAsNumber + 0.1) / 30;
+  };
+  function automatic() {
+    if (!visible || document.hidden || dialog.open || movie.open) film.pause();
+    else if (!motion.matches && !interacted && !navigator.connection?.saveData)
+      play();
+  }
+  new IntersectionObserver(
+    ([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      poster.src = "assets/compare/focus.jpg";
+      if (!navigator.connection?.saveData) film.preload = "auto";
+      observer.disconnect();
+    },
+    { rootMargin: "180px" },
+  ).observe(frame);
+  new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.intersectionRatio >= 0.4;
+      automatic();
+    },
+    { threshold: [0, 0.4] },
+  ).observe(frame);
+  motion.addEventListener("change", () => {
+    if (motion.matches) film.pause();
+  });
+  document.addEventListener("visibilitychange", automatic);
+  const dialogs = new MutationObserver(automatic);
+  for (const d of [dialog, movie])
+    dialogs.observe(d, { attributes: true, attributeFilter: ["open"] });
+  updateSplit();
+}
+setupMotion();
+function updateHeader() {
+  header.classList.toggle("dark", scrollY > 48);
+}
+addEventListener("scroll", updateHeader, { passive: true });
+updateHeader();
 
 // Slide the mask over a counter-translated source. The photo stays still, and
 // no gradient or layout coordinates need to be recomputed during a drag.
@@ -446,7 +789,7 @@ const range = $("#strength"),
 const stops = captures.map((img) => Number(img.dataset.strength));
 function strength() {
   const value = range.valueAsNumber;
-  $("output").textContent = value + " px";
+  $(".copy output").textContent = value + " px";
   range.setAttribute("aria-valuetext", value + " pixels");
   // Blend only neighboring captures, with the lower one fully opaque.
   const upper = stops.findIndex((n) => n >= value);
@@ -462,52 +805,15 @@ function strength() {
 range.oninput = strength;
 strength();
 
-// Median blur command durations in ms, from Examples/Glass/Measurements.
-// Keep more precision than the labels when computing time saved.
-const timings = [
-  { hb: 2.152520833, mps: 3.287 },
-  { hb: 1.247041655, mps: 1.494416676 },
-];
-let device = 0,
-  rate = 120;
-function showBudget() {
-  const { hb, mps } = timings[device];
-  const interval = 1000 / rate;
-  const saved = mps - hb;
-  $("#speed").textContent = saved.toFixed(2) + " ms";
-  $("#percent").textContent = ((100 * saved) / mps).toFixed(1) + "%";
-  $("#interval").textContent = interval.toFixed(2) + " ms per frame";
-  $("#share").textContent = ((100 * saved) / interval).toFixed(1) + "%";
-  $("#hb").textContent = hb.toFixed(3) + " ms";
-  $("#mps").textContent = mps.toFixed(3) + " ms";
-  $(".meter i").style.transform = "scaleX(" + hb / interval + ")";
-  $(".gray i").style.transform = "scaleX(" + mps / interval + ")";
-}
-all(".devices button").forEach((button, i) => {
-  button.onclick = () => {
-    pressed(".devices button", i);
-    device = i;
-    showBudget();
-  };
-});
-all(".rates button").forEach((button, i) => {
-  button.onclick = () => {
-    pressed(".rates button", i);
-    rate = i ? 60 : 120;
-    showBudget();
-  };
-});
-showBudget();
-
 const snippets = [
   [$("#snippet").textContent, $("#usage").textContent],
   [
-    "import HyperBlurMetal\n\nlet renderer = try HyperBlur.ImageRenderer()\nlet result = try await renderer.render(photo,\n    effect: .tiltShift(center: 0.5, slope: 0.15, strength: 48)\n)",
-    "The focus line uses normalized coordinates. Strength is in source pixels.",
+    "import HyperBlurMetal\n\nlet renderer = try HyperBlur.ImageRenderer()\nlet result = try await renderer.render(photo,\n    effect: .masked(maskImage, strength: 60)\n)",
+    "A grayscale CGImage controls focus. Black stays sharp and white gets the full blur.",
   ],
   [
-    "import HyperBlurMetal\n\nlet blur = try HyperBlur(device: device)\nlet plan = try blur.plan(width: input.width,\n    height: input.height, strength: 32)\n\n// Every frame, on the same serial queue\ntry plan.encode(command, from: input, to: output)",
-    "Use distinct BGRA8Unorm textures. Commit the command buffer in your renderer.",
+    "import HyperBlurMetal\n\nlet blur = try HyperBlur(device: device)\nlet plan = try blur.variablePlan(\n    width: input.width, height: input.height\n)\n\n// Every frame, on the same serial queue\ntry plan.encode(command, from: input,\n    mask: .texture(mask), into: pass)",
+    "Use a BGRA8Unorm source and render pass. Reuse the plan on one serial queue.",
   ],
 ];
 let active = 0;

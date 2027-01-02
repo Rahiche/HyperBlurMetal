@@ -1,10 +1,10 @@
 # HyperBlurMetal
 
-Real-time blur for iOS and macOS. Filter a Metal texture once and reuse it behind several panels, move a focus band across video, or blur part of a still image with a mask.
+Real-time variable blur for iOS and macOS. Move a sharp band across video, control focus with a grayscale mask or reuse one blurred texture behind multiple panels.
 
 [**Try the demos**](https://rahiche.github.io/HyperBlurMetal/) · [Download Studio for Xcode](https://github.com/Rahiche/HyperBlurMetal/releases/download/0.2.0/HyperBlurStudio.zip) · [Install](#installation) · [Measurements](#performance-scope)
 
-[![HyperBlur Metal with a weather forecast over an Alpine lake](docs/assets/cover.jpg)](https://rahiche.github.io/HyperBlurMetal/)
+[![HyperBlur and optimized MPS Pyramid rendering the same tilt-shift scene](docs/assets/compare/cover.jpg)](https://rahiche.github.io/HyperBlurMetal/)
 
 ## Pick a starting point
 
@@ -130,6 +130,10 @@ For tilt-shift, pass `.band(center: 0.5, slope: 0.12)` instead of a texture. The
 * The fixed reduction and interpolation are approximate. Check sharp mask boundaries, fine patterns, highlights and transitions on target content. Narrow values interpolate from the original via two compact fields targeting 2.3 and 5 pixels. Values between sampled strengths mix the adjacent estimates by variance. Smoothness improves with more levels. `scratchBytes` returns the plan’s allocated scratch texture footprint.
 
 ## Performance scope
+
+The [variable blur comparison](https://rahiche.github.io/HyperBlurMetal/#performance) covers four workloads on an iPhone 16 Pro. For 4K tilt shift with six wide blur levels, HyperBlur took **2.985 ms** and optimized MPS Pyramid took **3.466 ms** at the median over 240 paired frames. These GPU times include blur and composition. [Comparison method and quality checks](Examples/Focus#website-comparisons) · [Raw timing data](https://github.com/Rahiche/hyperblur/tree/main/native/HyperBlurMetal/Bench)
+
+### Uniform blur
 
 On an iPhone 16 Pro, the uniform filter took **2.153 ms** versus **3.287 ms** for Apple MPS in the 4096 × 1744 *Sintel* video demo at strength 32. These are median blur-only GPU durations over 60 matched frames. See the [recordings, inputs and raw timings](Examples/Glass#recorded-runs).
 
