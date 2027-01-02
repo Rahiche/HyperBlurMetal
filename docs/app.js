@@ -42,71 +42,168 @@ let current = 0,
   original = false,
   request = 0;
 const dialog = $("dialog"),
-  phone = $(".display"),
+  phone = $(".display");
+const sceneIndex = (i) => (i + scenes.length) % scenes.length;
+function picture(name, className) {
+  const img = new Image();
+  img.alt = "";
+  img.className = className;
+  img.src = assets(name);
+  return img;
+}
+
+// Keep the outgoing layer visible until its replacement is decoded and opaque.
+// Each transition owns its old layer, even when several taps arrive in a row.
+function reveal(old, next, from, duration) {
+  old.after(next);
+  old.setAttribute("aria-hidden", "true");
+  if (motion.matches) return old.remove();
+  const animation = next.animate([from, { opacity: 1, transform: "none" }], {
+    duration,
+    easing: "cubic-bezier(.2,.7,.2,1)",
+  });
+  animation.onfinish = () => old.remove();
+}
+
+let landscape = $(".landscape"),
   screenImage = $(".screen");
-function choose(i, raw = false) {
-  current = (i + scenes.length) % scenes.length;
+async function changeLandscape(artwork, ticket) {
+  if (landscape.firstElementChild.getAttribute("src") === assets(artwork))
+    return;
+  const next = document.createElement("div");
+  next.className = "landscape";
+  const base = picture(artwork, "");
+  const haze = picture(
+    artwork + (artwork === "tokyo_neon" ? "-40" : "-48"),
+    "haze",
+  );
+  next.append(base, haze);
+  try {
+    await Promise.all([base.decode(), haze.decode()]);
+  } catch {
+    return; // The existing landscape is still usable.
+  }
+  if (ticket !== request) return;
+  reveal(landscape, next, { opacity: 0 }, 520);
+  landscape = next;
+}
+
+function warmNeighbors() {
+  if (navigator.connection?.saveData) return;
+  const names = [
+    scenes[current][0] + (original ? "" : "-source"),
+    scenes[sceneIndex(current - 1)][0],
+    scenes[sceneIndex(current + 1)][0],
+  ];
+  for (const name of names) {
+    const img = new Image();
+    img.fetchPriority = "low";
+    img.src = assets(name);
+  }
+}
+if (document.readyState === "complete") warmNeighbors();
+else addEventListener("load", warmNeighbors, { once: true });
+
+let visible = 0,
+  showingOriginal = false;
+async function choose(i, raw = false, swipe) {
+  current = sceneIndex(i);
   original = raw;
   const [image, name, artwork, description] = scenes[current];
   const ticket = ++request;
-  const next = assets(raw ? image + "-source" : image);
-  const preload = new Image();
-  preload.onload = () => {
+  const next = swipe || picture(image + (raw ? "-source" : ""), "screen");
+  try {
+    await next.decode();
+  } catch {
+    swipe?.remove();
     if (ticket !== request) return;
-    screenImage.src = next;
-    screenImage.alt = raw ? name + " without blur" : description;
-    const landscape = $(".scenery img");
-    if (landscape.getAttribute("src") !== assets(artwork)) {
-      const img = new Image();
-      const haze = new Image();
-      haze.className = "haze";
-      haze.alt = "";
-      haze.src = assets(artwork + (artwork === "tokyo_neon" ? "-40" : "-48"));
-      img.alt = "";
-      img.src = assets(artwork);
-      img.onload = () => {
-        if (scenes[current][2] === artwork)
-          $(".scenery").replaceChildren(img, haze);
-      };
-    }
-    $("#sceneName").textContent = name;
-    $("#sceneCount").textContent =
-      String(current + 1).padStart(2, "0") + " / 10";
-    phone.setAttribute("aria-pressed", raw);
-    phone.setAttribute(
-      "aria-label",
-      raw ? "Show " + name : "Disable blur for " + name,
-    );
-  };
-  preload.onerror = () => notice("Image unavailable. Try again.");
-  preload.src = next;
+    current = visible;
+    original = showingOriginal;
+    notice("Image unavailable. Try again.");
+    return;
+  }
+  if (ticket !== request) return swipe?.remove();
+  const from = swipe ? { transform: swipe.style.transform } : { opacity: 0 };
+  next.style.transform = "";
+  next.alt = raw ? name + " without blur" : description;
+  reveal(
+    screenImage,
+    next,
+    from,
+    swipe ? 310 : current === visible ? 190 : 340,
+  );
+  screenImage = next;
+  visible = current;
+  showingOriginal = raw;
+  changeLandscape(artwork, ticket);
+  $("#sceneName").textContent = name;
+  $("#sceneCount").textContent =
+    String(current + 1).padStart(2, "0") + " / " + scenes.length;
+  phone.setAttribute("aria-pressed", raw);
+  phone.setAttribute(
+    "aria-label",
+    raw ? "Show " + name : "Disable blur for " + name,
+  );
+  warmNeighbors();
 }
 $(".prev").onclick = () => choose(current - 1);
 $(".next").onclick = () => choose(current + 1);
-let finger;
+
+let finger,
+  swiped = false;
 phone.onpointerdown = (e) => {
-  finger = [e.clientX, e.clientY];
+  if (!e.isPrimary || e.button !== 0) return;
+  swiped = false;
+  finger = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    width: phone.clientWidth,
+  };
   phone.setPointerCapture(e.pointerId);
 };
-phone.onpointercancel = () => {
-  finger = null;
-};
-let swiped = false;
-phone.onpointerup = (e) => {
-  swiped = false;
-  if (!finger) return;
-  const dx = e.clientX - finger[0],
-    dy = e.clientY - finger[1];
-  if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
-    swiped = true;
-    choose(current + (dx < 0 ? 1 : -1));
+phone.onpointermove = (e) => {
+  if (e.pointerId !== finger?.id || motion.matches) return;
+  const dx = e.clientX - finger.x;
+  if (!finger.preview) {
+    if (Math.abs(dx) < Math.max(7, Math.abs(e.clientY - finger.y))) return;
+    finger.direction = -Math.sign(dx);
+    const index = sceneIndex(current + finger.direction);
+    finger.preview = picture(scenes[index][0], "screen");
+    screenImage.after(finger.preview);
   }
-  finger = null;
+  const offset =
+    finger.direction * clamp(1 + (finger.direction * dx) / finger.width);
+  finger.preview.style.transform = "translateX(" + offset * 100 + "%)";
 };
+function endSwipe(e) {
+  if (e.pointerId !== finger?.id) return;
+  const { x, y, preview, direction } = finger;
+  finger = null;
+  const dx = e.clientX - x;
+  const advance =
+    e.type === "pointerup" &&
+    Math.abs(dx) > 32 &&
+    Math.abs(dx) > Math.abs(e.clientY - y);
+  swiped = !!preview || advance;
+  if (advance && (!preview || direction === -Math.sign(dx))) {
+    choose(current - Math.sign(dx), false, preview);
+  } else if (preview) {
+    preview.animate(
+      [
+        { transform: preview.style.transform },
+        { transform: "translateX(" + direction * 100 + "%)" },
+      ],
+      { duration: 190, easing: "ease-out" },
+    ).onfinish = () => preview.remove();
+  }
+}
+phone.onpointercancel = phone.onpointerup = endSwipe;
 phone.onclick = (e) => {
   if (!swiped || e.detail === 0) choose(current, !original);
   swiped = false;
 };
+
 phone.title = "Tap to toggle blur. Swipe for the next demo.";
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") menu(false);
@@ -125,8 +222,8 @@ for (const [i, [image, name]] of scenes.entries()) {
     dialog.close();
     choose(i);
     phone.focus({ preventScroll: true });
-    $(".deviceArea").scrollIntoView({ block: "center" });
     if (innerWidth > 700) window.scrollTo({ top: 0 });
+    else $(".deviceArea").scrollIntoView({ block: "center" });
   };
   $(".thumbs").append(item);
 }
@@ -168,100 +265,160 @@ function pressed(group, index) {
   );
 }
 const story = $(".story"),
-  stage = $(".fixedStage");
-let selected = -1;
-function setStep(index) {
-  if (index === selected) return;
-  $("#stepTitle").textContent = [
-    "Start with a texture.",
-    "Blur it once.",
-    "Share it across panels.",
-  ][index];
-  pressed(".steps button", index);
-  selected = index;
-}
-function positionTiles() {
-  const scene = $(".photo");
-  all(".tilePhoto").forEach((img) => {
-    const tile = img.parentElement;
-    Object.assign(img.style, {
-      width: scene.clientWidth + "px",
-      height: scene.clientHeight + "px",
-      left: -tile.offsetLeft + "px",
-      top: -tile.offsetTop + "px",
+  stage = $(".fixedStage"),
+  photo = $(".photo");
+const titles = all("#stepTitle span"),
+  steps = all(".steps button");
+const stepPositions = [0, 0.48, 1];
+const layers = all(".soft"),
+  tiles = all(".tile");
+let selected = -1,
+  start,
+  distance,
+  lastProgress;
+function measure() {
+  start = story.getBoundingClientRect().top + scrollY;
+  distance = Math.max(1, story.offsetHeight - stage.offsetHeight);
+  const width = photo.clientWidth,
+    height = photo.clientHeight;
+  const positions = tiles.map((tile) => [tile.offsetLeft, tile.offsetTop]);
+  tiles.forEach((tile, i) => {
+    const [left, top] = positions[i];
+    Object.assign(tile.querySelector("img").style, {
+      width: width + "px",
+      height: height + "px",
+      left: -left + "px",
+      top: -top + "px",
     });
   });
+  update();
 }
-new ResizeObserver(positionTiles).observe($(".photo"));
-function update() {
-  header.classList.toggle("dark", scrollY > 48);
-  const bounds = story.getBoundingClientRect();
-  if (!motion.matches) {
-    const t = clamp(
-      -bounds.top / Math.max(1, bounds.height - stage.offsetHeight),
+function smooth(t) {
+  t = clamp(t);
+  return t * t * (3 - 2 * t);
+}
+// All visual states are reversible functions of native scroll position.
+function renderStory(t) {
+  if (t === lastProgress) return;
+  lastProgress = t;
+  const index = t < 0.22 ? 0 : t < 0.66 ? 1 : 2;
+  if (index !== selected) {
+    titles.forEach((title, i) =>
+      title.setAttribute("aria-hidden", i !== index),
     );
-    const index = t < 0.26 ? 0 : t < 0.68 ? 1 : 2;
-    setStep(index);
-    $(".soft").style.opacity =
-      clamp((t - 0.13) / 0.25) * clamp((0.79 - t) / 0.2);
-    $(".travel").style.opacity = index === 2 ? 1 : 0;
-  } else if (selected === -1) setStep(0);
+    pressed(".steps button", index);
+    selected = index;
+  }
+  const blur = Math.min(clamp((t - 0.005) / 0.415), clamp((0.92 - t) / 0.38));
+  layers.forEach((layer, i) => {
+    layer.style.opacity = smooth(blur * layers.length - i);
+  });
+  tiles.forEach((tile, i) => {
+    tile.style.opacity = smooth((t - 0.55 - i * 0.09) / 0.21);
+  });
 }
-all(".steps button").forEach(
-  (button, i) =>
-    (button.onclick = () => {
-      if (motion.matches) {
-        setStep(i);
-        $(".soft").style.opacity = i === 1 ? 1 : 0;
-        $(".travel").style.opacity = i === 2 ? 1 : 0;
-      } else {
-        window.scrollTo({
-          top:
-            scrollY +
-            story.getBoundingClientRect().top +
-            [0.04, 0.46, 0.94][i] * (story.offsetHeight - stage.offsetHeight),
-        });
-      }
-    }),
-);
+function update() {
+  const y = scrollY;
+  header.classList.toggle("dark", y > 48);
+  if (!motion.matches) renderStory(clamp((y - start) / distance));
+  else if (selected < 0) renderStory(0);
+}
+steps.forEach((button, i) => {
+  button.onclick = () => {
+    const t = stepPositions[i];
+    if (motion.matches) renderStory(t);
+    else window.scrollTo({ top: start + t * distance });
+  };
+});
 let queued = false;
-function deferUpdate() {
-  if (!queued) {
+addEventListener(
+  "scroll",
+  () => {
+    if (queued) return;
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
       update();
     });
-  }
-}
-addEventListener("scroll", deferUpdate, { passive: true });
-addEventListener("resize", deferUpdate);
-motion.addEventListener("change", deferUpdate);
-positionTiles();
-update();
-// Composite exported sharp and blurred layers. Metal itself runs in the native apps.
-const canvas = $(".canvas");
+  },
+  { passive: true },
+);
+const sizes = new ResizeObserver(measure);
+[$(".hero"), story, stage, photo].forEach((el) => sizes.observe(el));
+motion.addEventListener("change", () => {
+  if (motion.matches) renderStory(stepPositions[selected]);
+  measure();
+});
+measure();
+
+// Slide the mask over a counter-translated source. The photo stays still, and
+// no gradient or layout coordinates need to be recomputed during a drag.
+const canvas = $(".canvas"),
+  aim = $(".aim");
+const spot = $(".focus"),
+  band = spot.cloneNode(true);
+band.classList.add("strip");
+band.setAttribute("aria-hidden", "true");
+spot.after(band);
+const spotImage = spot.querySelector("img"),
+  bandImage = band.querySelector("img");
 let x = 0.5,
-  y = 0.5;
+  y = 0.5,
+  width,
+  height,
+  frame,
+  drag;
+function translate(el, dx, dy) {
+  el.style.transform = "translate3d(" + dx + "px," + dy + "px,0)";
+}
+function paintFocus() {
+  frame = null;
+  const dx = (x - 0.5) * width,
+    dy = (y - 0.5) * height;
+  translate(spot, dx, dy);
+  translate(spotImage, -dx, -dy);
+  translate(band, 0, dy);
+  translate(bandImage, 0, -dy);
+  translate(aim, dx, dy);
+}
+new ResizeObserver(([entry]) => {
+  ({ width, height } = entry.contentRect);
+  paintFocus();
+}).observe(canvas);
 function point(a, b) {
   x = clamp(a);
   y = clamp(b);
-  canvas.style.setProperty("--x", x * 100 + "%");
-  canvas.style.setProperty("--y", y * 100 + "%");
+  if (!frame) frame = requestAnimationFrame(paintFocus);
 }
-function drag(e) {
-  if (canvas.classList.contains("uniform")) return;
-  const r = canvas.getBoundingClientRect();
-  point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+function moveFocus(e) {
+  if (drag?.id !== e.pointerId) return;
+  point(
+    (e.clientX - drag.rect.left) / drag.rect.width,
+    (e.clientY - drag.rect.top) / drag.rect.height,
+  );
 }
 canvas.onpointerdown = (e) => {
-  if (!canvas.classList.contains("uniform")) {
-    canvas.setPointerCapture(e.pointerId);
-    drag(e);
-  }
+  if (!e.isPrimary || e.button !== 0 || canvas.classList.contains("uniform"))
+    return;
+  canvas.setPointerCapture(e.pointerId);
+  drag = {
+    id: e.pointerId,
+    rect: canvas.getBoundingClientRect(),
+    startX: e.clientX,
+    active: e.pointerType !== "touch" || e.target === aim,
+  };
+  if (drag.active) moveFocus(e);
 };
 canvas.onpointermove = (e) => {
-  if (canvas.hasPointerCapture(e.pointerId)) drag(e);
+  if (drag?.id !== e.pointerId) return;
+  // Leave vertical swipes to the browser unless the user picked up the ring.
+  if (!drag.active && Math.abs(e.clientX - drag.startX) < 8) return;
+  drag.active = true;
+  moveFocus(e);
+};
+canvas.onpointerup = moveFocus;
+canvas.onlostpointercapture = () => {
+  drag = null;
 };
 canvas.onkeydown = (e) => {
   if (
@@ -276,50 +433,72 @@ canvas.onkeydown = (e) => {
       y + 0.04 * ((e.key === "ArrowDown") - (e.key === "ArrowUp")),
     );
 };
-all(".modes button").forEach(
-  (b, i) =>
-    (b.onclick = () => {
-      pressed(".modes button", i);
-      canvas.className = "canvas " + ["spot", "band", "uniform"][i];
-      canvas.tabIndex = i === 2 ? -1 : 0;
-    }),
-);
+all(".modes button").forEach((b, i) => {
+  b.onclick = () => {
+    pressed(".modes button", i);
+    canvas.className = "canvas " + ["spot", "band", "uniform"][i];
+    canvas.tabIndex = i === 2 ? -1 : 0;
+  };
+});
+
+const range = $("#strength"),
+  captures = all(".captures img");
+const stops = captures.map((img) => Number(img.dataset.strength));
 function strength() {
-  const range = $("#strength"),
-    value = [12, 24, 40, 64, 80][range.value];
+  const value = range.valueAsNumber;
   $("output").textContent = value + " px";
   range.setAttribute("aria-valuetext", value + " pixels");
-  $(".mask").src = assets("tokyo_neon-" + value);
+  // Blend only neighboring captures, with the lower one fully opaque.
+  const upper = stops.findIndex((n) => n >= value);
+  const lower = value === stops[upper] ? upper : upper - 1;
+  captures.forEach((img, i) => {
+    if (i === lower) img.style.opacity = 1;
+    else if (i === upper)
+      img.style.opacity =
+        (value - stops[lower]) / (stops[upper] - stops[lower]);
+    else img.style.opacity = 0;
+  });
 }
-$("#strength").oninput = strength;
+range.oninput = strength;
 strength();
-const chart = $(".chart");
-if (!motion.matches) {
-  chart.classList.add("waiting");
-  const observer = new IntersectionObserver(
-    ([entry]) => {
-      if (entry.isIntersecting) {
-        chart.classList.remove("waiting");
-        observer.disconnect();
-      }
-    },
-    { threshold: 0.25 },
-  );
-  observer.observe(chart);
+
+// Median blur command durations in ms, from Examples/Glass/Measurements.
+// Keep more precision than the labels when computing time saved.
+const timings = [
+  { hb: 2.152520833, mps: 3.287 },
+  { hb: 1.247041655, mps: 1.494416676 },
+];
+let device = 0,
+  rate = 120;
+function showBudget() {
+  const { hb, mps } = timings[device];
+  const interval = 1000 / rate;
+  const saved = mps - hb;
+  $("#speed").textContent = saved.toFixed(2) + " ms";
+  $("#percent").textContent = ((100 * saved) / mps).toFixed(1) + "%";
+  $("#interval").textContent = interval.toFixed(2) + " ms per frame";
+  $("#share").textContent = ((100 * saved) / interval).toFixed(1) + "%";
+  $("#hb").textContent = hb.toFixed(3) + " ms";
+  $("#mps").textContent = mps.toFixed(3) + " ms";
+  $(".meter i").style.transform = "scaleX(" + hb / interval + ")";
+  $(".gray i").style.transform = "scaleX(" + mps / interval + ")";
 }
-all(".devices button").forEach(
-  (b, i) =>
-    (b.onclick = () => {
-      pressed(".devices button", i);
-      const [hb, mps] = i ? [1.247, 1.494] : [2.153, 3.287];
-      const percent = (100 * hb) / mps;
-      $("#hb").textContent = hb.toFixed(3) + " ms";
-      $("#mps").textContent = mps.toFixed(3) + " ms";
-      $(".meter i").style.width = percent + "%";
-      $("#speed").innerHTML =
-        (100 - percent).toFixed(1) + "% less<br>GPU time.";
-    }),
-);
+all(".devices button").forEach((button, i) => {
+  button.onclick = () => {
+    pressed(".devices button", i);
+    device = i;
+    showBudget();
+  };
+});
+all(".rates button").forEach((button, i) => {
+  button.onclick = () => {
+    pressed(".rates button", i);
+    rate = i ? 60 : 120;
+    showBudget();
+  };
+});
+showBudget();
+
 const snippets = [
   [$("#snippet").textContent, $("#usage").textContent],
   [

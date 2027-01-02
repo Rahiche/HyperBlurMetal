@@ -25,8 +25,8 @@
     <link rel="preload" as="image" href="assets/alpine_golden.webp" />
     <link rel="preload" as="image" href="assets/weather.webp" />
     <title>HyperBlur Metal — Real-time blur for iOS and macOS</title>
-    <link rel="stylesheet" href="style.css" />
-    <script defer src="app.js"></script>
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script defer src="app.js?v=2"></script>
   </head>
   <body>
     <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -85,11 +85,13 @@
     <main id="main">
       <section class="hero" id="top" aria-label="HyperBlur Metal">
         <div class="scenery" aria-hidden="true">
-          <img
-            src="assets/alpine_golden.webp"
-            fetchpriority="high"
-            alt=""
-          /><img class="haze" src="assets/alpine_golden-48.webp" alt="" />
+          <div class="landscape">
+            <img
+              src="assets/alpine_golden.webp"
+              fetchpriority="high"
+              alt=""
+            /><img class="haze" src="assets/alpine_golden-48.webp" alt="" />
+          </div>
         </div>
         <div class="shelter"></div>
         <div class="heroIn limit">
@@ -186,7 +188,11 @@
         <div class="fixedStage">
           <div class="stage limit">
             <div class="eyebrow">How it works</div>
-            <h2 id="stepTitle">Start with a texture.</h2>
+            <h2 id="stepTitle">
+              <span>Start with a texture.</span>
+              <span aria-hidden="true">Blur it once.</span>
+              <span aria-hidden="true">Share it across panels.</span>
+            </h2>
             <div
               class="photo"
               aria-label="A street in Tokyo with adjustable blur"
@@ -195,6 +201,18 @@
                 class="base"
                 alt="Shibuya by night"
                 src="assets/tokyo_neon.webp"
+                loading="lazy"
+              />
+              <img
+                class="soft"
+                alt=""
+                src="assets/tokyo_neon-12.webp"
+                loading="lazy"
+              />
+              <img
+                class="soft"
+                alt=""
+                src="assets/tokyo_neon-24.webp"
                 loading="lazy"
               />
               <img
@@ -231,7 +249,7 @@
                 </div>
               </div>
             </div>
-            <div class="steps" aria-label="Rendering steps">
+            <div class="steps" role="group" aria-label="Rendering steps">
               <button aria-pressed="true" data-step="0"><i>1</i> Source</button
               ><button aria-pressed="false" data-step="1"><i>2</i> Blur</button
               ><button aria-pressed="false" data-step="2">
@@ -245,8 +263,8 @@
         <div class="copy">
           <div class="eyebrow">Playground</div>
           <h2>Direct <br />the focus.</h2>
-          <p>Drag on the image. Adjust the blur.<br />See what stays sharp.</p>
-          <div class="switch modes" aria-label="Preview mask">
+          <p>Drag the ring. Adjust the blur.</p>
+          <div role="group" class="switch modes" aria-label="Preview mask">
             <button aria-pressed="true">Spotlight</button
             ><button aria-pressed="false">Band</button
             ><button aria-pressed="false">Uniform</button>
@@ -257,12 +275,12 @@
           <input
             id="strength"
             type="range"
-            min="0"
-            max="4"
+            min="12"
+            max="80"
             step="1"
-            value="2"
+            value="40"
           />
-          <small>Metal captures · Mask preview in your browser</small>
+          <small>Preview blends five Metal captures.</small>
           <button class="play">
             <svg viewBox="0 0 28 28">
               <circle cx="14" cy="14" r="12" />
@@ -272,23 +290,51 @@
           </button>
         </div>
         <div
-          class="canvas"
+          class="canvas spot"
           tabindex="0"
           role="group"
           aria-label="Focus position. Use arrow keys or drag."
           aria-describedby="focusKeys"
         >
-          <img
-            loading="lazy"
-            src="assets/tokyo_neon.webp"
-            alt="Tokyo street and a close-up of the adjustable area"
-          />
-          <img
-            loading="lazy"
-            alt=""
-            src="assets/tokyo_neon-40.webp"
-            class="mask"
-          />
+          <div class="captures" aria-hidden="true">
+            <img
+              loading="lazy"
+              alt=""
+              src="assets/tokyo_neon-12.webp"
+              data-strength="12"
+            />
+            <img
+              loading="lazy"
+              alt=""
+              src="assets/tokyo_neon-24.webp"
+              data-strength="24"
+            />
+            <img
+              loading="lazy"
+              alt=""
+              src="assets/tokyo_neon-40.webp"
+              data-strength="40"
+            />
+            <img
+              loading="lazy"
+              alt=""
+              src="assets/tokyo_neon-64.webp"
+              data-strength="64"
+            />
+            <img
+              loading="lazy"
+              alt=""
+              src="assets/tokyo_neon-80.webp"
+              data-strength="80"
+            />
+          </div>
+          <div class="focus">
+            <img
+              loading="lazy"
+              src="assets/tokyo_neon.webp"
+              alt="Shibuya with an adjustable focus area"
+            />
+          </div>
           <span class="aim"></span>
         </div>
         <span class="sr" id="focusKeys"
@@ -298,14 +344,33 @@
       <section class="performance" id="performance">
         <div class="limit perfIn">
           <div>
-            <div class="eyebrow">GPU time per frame</div>
-            <h2 id="speed">34.5% less<br />GPU time.</h2>
-            <div class="switch devices" aria-label="Benchmark device">
-              <button aria-pressed="true">iPhone 16 Pro</button
-              ><button aria-pressed="false">Mac M3</button>
+            <div class="eyebrow">GPU time saved per frame</div>
+            <h2 id="speed">1.13 ms</h2>
+            <p class="saving">
+              <strong id="percent">34.5%</strong> less time on blur than Apple
+              MPS.
+            </p>
+            <div
+              role="group"
+              class="switch devices"
+              aria-label="Benchmark device"
+            >
+              <button aria-pressed="true">iPhone 16 Pro</button>
+              <button aria-pressed="false">Mac M3</button>
             </div>
           </div>
           <div class="chart">
+            <div class="budget">
+              <span id="interval">8.33 ms per frame</span>
+              <div
+                role="group"
+                class="switch rates"
+                aria-label="Target refresh rate"
+              >
+                <button aria-pressed="true">120 Hz</button>
+                <button aria-pressed="false">60 Hz</button>
+              </div>
+            </div>
             <div class="barTitle">
               HyperBlur Metal <strong id="hb">2.153 ms</strong>
             </div>
@@ -314,15 +379,48 @@
               Apple MPS <strong id="mps">3.287 ms</strong>
             </div>
             <div class="meter gray"><i></i></div>
-            <p id="method">Sintel · 4096 × 1744 · 60 matched frames · σ 32</p>
+            <p class="headroom" aria-live="polite">
+              That saves <strong id="share">13.6%</strong> of a frame for
+              animation and compositing.
+            </p>
+            <p id="method">Median · Uniform blur · 4096 × 1744 · 32 px</p>
             <a
               id="data"
               class="textLink"
               href="https://github.com/Rahiche/HyperBlurMetal/tree/main/Examples/Glass#recorded-runs"
-              >Median blur time only · See measurements
-              <svg><use href="#ext" /></svg
-            ></a>
+            >
+              View timings for 60 matched Sintel frames
+              <svg><use href="#ext" /></svg>
+            </a>
           </div>
+          <details class="decision">
+            <summary>When should I use Apple MPS?</summary>
+            <div>
+              <p>
+                <strong>Start with MPS</strong> if a uniform blur fits your
+                frame budget. It’s built in. Both filters can share one blurred
+                texture across panels.
+              </p>
+              <p>
+                <strong>Try HyperBlur</strong> for wide blur (12–80 px), a focus
+                band or a custom mask. It filters at reduced resolution. Compare
+                edges and highlights on your device.
+              </p>
+              <p>
+                <strong>Will it feel smoother?</strong> On iPhone 16 Pro, both
+                hit 120 fps with
+                <a
+                  href="https://github.com/Rahiche/hyperblur/tree/main/metal/HyperBlur%20Findings/Single%20blur"
+                  >one shared blur</a
+                >. With
+                <a
+                  href="https://github.com/Rahiche/hyperblur/tree/main/metal/Glass%20Harbor%20Stress"
+                  >20 independent blurs</a
+                >
+                in a stress test, HyperBlur hit 120 fps and MPS averaged 101.
+              </p>
+            </div>
+          </details>
         </div>
       </section>
       <section class="examples limit">
