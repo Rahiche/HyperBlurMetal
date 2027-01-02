@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#08090c" />
+    <meta
+      name="description"
+      content="GPU blur, tilt-shift and masks for iOS and macOS. Explore ten SwiftUI scenes and compare Metal timings on iPhone and Mac."
+    />
+    <meta property="og:title" content="HyperBlur Metal — Blur in real time." />
+    <meta
+      property="og:image"
+      content="https://rahiche.github.io/HyperBlurMetal/assets/cover.jpg"
+    />
+    <meta
+      property="og:description"
+      content="A Swift package for glass panels, soft focus and video. Try the demos, then open them in Xcode."
+    />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="assets/alpine_golden.webp" />
+    <link rel="preload" as="image" href="assets/weather.webp" />
+    <title>HyperBlur Metal — Real-time blur for iOS and macOS</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M4 12h16m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="ext" viewBox="0 0 24 24">
+        <path d="M5 19 19 5M5 5h14v14" />
+      </symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="grid" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="2" />
+        <rect x="14" y="3" width="7" height="7" rx="2" />
+        <rect x="3" y="14" width="7" height="7" rx="2" />
+        <rect x="14" y="14" width="7" height="7" rx="2" />
+      </symbol>
+      <symbol id="copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="13" height="13" rx="3" />
+        <path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="m5 5 14 14M5 19 19 5" />
+      </symbol>
+      <symbol id="git" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 .8a11.45 11.45 0 0 0-3.62 22.31c.57.1.78-.24.78-.54v-2.12c-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.02 1.76 2.69 1.25 3.34.96.1-.74.4-1.24.73-1.52-2.55-.29-5.22-1.28-5.22-5.67 0-1.25.44-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.03 0 0 .96-.31 3.15 1.17a10.92 10.92 0 0 1 5.74 0c2.19-1.48 3.15-1.17 3.15-1.17.62 1.57.23 2.74.11 3.03.74.8 1.18 1.83 1.18 3.08 0 4.41-2.68 5.38-5.24 5.66.41.36.78 1.07.78 2.14v3.1c0 .3.2.65.79.54A11.45 11.45 0 0 0 12 .8Z"
+        />
+      </symbol>
+    </svg>
+    <a class="skip" href="#main">Skip navigation</a>
+    <header>
+      <nav class="bar" aria-label="Main">
+        <a href="#top" class="brand"
+          ><img width="40" height="40" src="mark.svg" alt="" />HyperBlur<span
+            >Metal</span
+          ></a
+        >
+        <div class="links">
+          <button data-gallery>Demos</button><a href="#story">How it works</a
+          ><a href="#performance">Performance</a><a href="#install">Install</a>
+        </div>
+        <a class="repository" href="https://github.com/Rahiche/HyperBlurMetal"
+          ><svg><use href="#git" /></svg>GitHub <svg><use href="#ext" /></svg
+        ></a>
+        <button
+          class="mobile"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <i></i><i></i>
+        </button>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero" id="top" aria-label="HyperBlur Metal">
+        <div class="scenery" aria-hidden="true">
+          <img
+            src="assets/alpine_golden.webp"
+            fetchpriority="high"
+            alt=""
+          /><img class="haze" src="assets/alpine_golden-48.webp" alt="" />
+        </div>
+        <div class="shelter"></div>
+        <div class="heroIn limit">
+          <div class="intro">
+            <p class="platform">
+              <span></span> Swift Package <b>·</b> iOS &amp; macOS
+            </p>
+            <h1>Blur in<br /><em>real time.</em></h1>
+            <p class="sub">
+              Frosted glass, soft focus and video blur.<br />All on the GPU, in
+              one Swift package.
+            </p>
+            <div class="actions">
+              <a class="pill" href="#install"
+                >Add to Xcode <svg><use href="#arrow" /></svg
+              ></a>
+              <button class="pill secondary" data-gallery>
+                <svg><use href="#grid" /></svg>10 demos
+              </button>
+            </div>
+          </div>
+          <div
+            class="deviceArea"
+            aria-label="Native examples"
+            aria-roledescription="carousel"
+            role="region"
+          >
+            <div class="device">
+              <i class="keys"></i>
+              <button
+                class="display"
+                aria-label="Disable blur for Forecast"
+                aria-pressed="false"
+              >
+                <img
+                  class="screen"
+                  src="assets/weather.webp"
+                  fetchpriority="high"
+                  alt="Alpine forecast with three frosted panels"
+                />
+                <span class="status" aria-hidden="true"
+                  ><b>9:41</b><i></i
+                  ><svg viewBox="0 0 66 16">
+                    <path
+                      fill="currentColor"
+                      stroke="none"
+                      d="M1 13V9h3v4zm5 0V7h3v6zm5 0V5h3v8zm5 0V3h3v10z"
+                    />
+                    <path
+                      d="M24 6q7-6 14 0M26.5 8.5q4.5-4 9 0m-7 2.6q2-2 4 0"
+                      stroke-width="2.4"
+                    />
+                    <rect
+                      x="44"
+                      y="3"
+                      rx="2.6"
+                      width="19"
+                      height="10"
+                      stroke-width="1.2"
+                    />
+                    <path stroke-width="1" d="M65 7v2" />
+                    <rect
+                      x="46"
+                      y="5"
+                      width="15"
+                      height="6"
+                      rx="1.4"
+                      fill="currentColor"
+                      stroke="none"
+                    /></svg
+                ></span>
+                <span class="home"></span><span class="before">Blur off</span>
+              </button>
+            </div>
+            <div class="pager">
+              <button class="circle prev" aria-label="Previous demo">
+                <svg><use href="#next" /></svg>
+              </button>
+              <button class="sceneLabel" data-gallery aria-label="Choose demo">
+                <span aria-live="polite" id="sceneName">Forecast</span
+                ><small id="sceneCount">01 / 10</small>
+              </button>
+              <button class="circle next" aria-label="Next demo">
+                <svg><use href="#next" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <a class="scroll" href="#story"
+          ><svg><use href="#arrow" /></svg> Scroll to explore</a
+        >
+      </section>
+      <section class="story" id="story" aria-label="How it works">
+        <div class="fixedStage">
+          <div class="stage limit">
+            <div class="eyebrow">How it works</div>
+            <h2 id="stepTitle">Start with a texture.</h2>
+            <div
+              class="photo"
+              aria-label="A street in Tokyo with adjustable blur"
+            >
+              <img
+                class="base"
+                alt="Shibuya by night"
+                src="assets/tokyo_neon.webp"
+                loading="lazy"
+              />
+              <img
+                class="soft"
+                alt=""
+                src="assets/tokyo_neon-40.webp"
+                loading="lazy"
+              />
+              <div class="travel">
+                <div class="tile place">
+                  <img
+                    alt=""
+                    class="tilePhoto"
+                    src="assets/tokyo_neon-40.webp"
+                  /><small>35°39′ N &nbsp; 139°42′ E</small
+                  ><strong>Shibuya</strong><span>Tokyo, Japan</span>
+                </div>
+                <div class="tile time">
+                  <img
+                    alt=""
+                    class="tilePhoto"
+                    src="assets/tokyo_neon-40.webp"
+                  /><small>Local time</small><strong>19:42</strong>
+                </div>
+                <div class="tile route">
+                  <img
+                    alt=""
+                    class="tilePhoto"
+                    src="assets/tokyo_neon-40.webp"
+                  /><small>Next stop</small
+                  ><strong
+                    >Harajuku <svg><use href="#arrow" /></svg
+                  ></strong>
+                </div>
+              </div>
+            </div>
+            <div class="steps" aria-label="Rendering steps">
+              <button aria-pressed="true" data-step="0"><i>1</i> Source</button
+              ><button aria-pressed="false" data-step="1"><i>2</i> Blur</button
+              ><button aria-pressed="false" data-step="2">
+                <i>3</i> Reuse
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="lab" class="lab limit">
+        <div class="copy">
+          <div class="eyebrow">Playground</div>
+          <h2>Direct <br />the focus.</h2>
+          <p>Drag on the image. Adjust the blur.<br />See what stays sharp.</p>
+          <div class="switch modes" aria-label="Preview mask">
+            <button aria-pressed="true">Spotlight</button
+            ><button aria-pressed="false">Band</button
+            ><button aria-pressed="false">Uniform</button>
+          </div>
+          <label for="strength"
+            >Blur strength <output for="strength">40 px</output></label
+          >
+          <input
+            id="strength"
+            type="range"
+            min="0"
+            max="4"
+            step="1"
+            value="2"
+          />
+          <small>Metal captures · Mask preview in your browser</small>
+          <button class="play">
+            <svg viewBox="0 0 28 28">
+              <circle cx="14" cy="14" r="12" />
+              <path d="M11 9v10l8-5z" fill="currentColor" stroke="none" />
+            </svg>
+            Watch a native focus pull
+          </button>
+        </div>
+        <div
+          class="canvas"
+          tabindex="0"
+          role="group"
+          aria-label="Focus position. Use arrow keys or drag."
+          aria-describedby="focusKeys"
+        >
+          <img
+            loading="lazy"
+            src="assets/tokyo_neon.webp"
+            alt="Tokyo street and a close-up of the adjustable area"
+          />
+          <img
+            loading="lazy"
+            alt=""
+            src="assets/tokyo_neon-40.webp"
+            class="mask"
+          />
+          <span class="aim"></span>
+        </div>
+        <span class="sr" id="focusKeys"
+          >Arrow keys move the center of focus. Home resets the center.</span
+        >
+      </section>
+      <section class="performance" id="performance">
+        <div class="limit perfIn">
+          <div>
+            <div class="eyebrow">GPU time per frame</div>
+            <h2 id="speed">34.5% less<br />GPU time.</h2>
+            <div class="switch devices" aria-label="Benchmark device">
+              <button aria-pressed="true">iPhone 16 Pro</button
+              ><button aria-pressed="false">Mac M3</button>
+            </div>
+          </div>
+          <div class="chart">
+            <div class="barTitle">
+              HyperBlur Metal <strong id="hb">2.153 ms</strong>
+            </div>
+            <div class="meter"><i></i></div>
+            <div class="barTitle">
+              Apple MPS <strong id="mps">3.287 ms</strong>
+            </div>
+            <div class="meter gray"><i></i></div>
+            <p id="method">Sintel · 4096 × 1744 · 60 matched frames · σ 32</p>
+            <a
+              id="data"
+              class="textLink"
+              href="https://github.com/Rahiche/HyperBlurMetal/tree/main/Examples/Glass#recorded-runs"
+              >Median blur time only · See measurements
+              <svg><use href="#ext" /></svg
+            ></a>
+          </div>
+        </div>
+      </section>
+      <section class="examples limit">
+        <div class="eyebrow">On device</div>
+        <h2>Take it for a spin.</h2>
+        <div class="cards">
+          <button class="demoCard" data-gallery>
+            <img alt="" loading="lazy" src="assets/dune.webp" /><span
+              ><b>Studio</b>10 SwiftUI scenes</span
+            ><svg><use href="#grid" /></svg>
+          </button>
+          <a
+            class="demoCard"
+            href="https://github.com/Rahiche/HyperBlurMetal/tree/main/Examples/Focus"
+            ><img alt="" loading="lazy" src="assets/alpine_golden.webp" /><span
+              ><b>Selective Focus</b>Live tilt-shift on Metal</span
+            ><svg><use href="#ext" /></svg
+          ></a>
+          <a
+            class="demoCard"
+            href="https://github.com/Rahiche/HyperBlurMetal/tree/main/Examples/Glass"
+            ><img alt="" loading="lazy" src="assets/tokyo_neon.webp" /><span
+              ><b>Glass Harbor</b>100 panes over video</span
+            ><svg><use href="#ext" /></svg
+          ></a>
+        </div>
+      </section>
+      <section class="install" id="install">
+        <div class="limit">
+          <div class="eyebrow">Swift Package Manager</div>
+          <h2>Add to Xcode.</h2>
+          <p>File → Add Package Dependencies…</p>
+          <div class="address">
+            <input
+              readonly
+              aria-label="Swift package address"
+              value="https://github.com/Rahiche/HyperBlurMetal.git"
+            />
+            <button aria-label="Copy package URL" data-copy="url">
+              <svg><use href="#copy" /></svg><span>Copy URL</span>
+            </button>
+          </div>
+          <div class="codeblock">
+            <div class="codeNav">
+              <div class="tabs">
+                <button aria-pressed="true">Still image</button
+                ><button aria-pressed="false">Tilt-shift</button
+                ><button aria-pressed="false">Metal</button>
+              </div>
+              <button data-copy="snippet" aria-label="Copy Swift example">
+                <svg><use href="#copy" /></svg>
+              </button>
+            </div>
+            <pre><code id="snippet">import HyperBlurMetal
+
+let renderer = try HyperBlur.ImageRenderer()
+let result = try await renderer.render(photo, effect: .blur(32))</code></pre>
+            <span id="usage"
+              >Pass a CGImage. Reuse the renderer for the next image.</span
+            >
+          </div>
+          <div class="installLinks">
+            <a
+              class="textLink"
+              href="https://github.com/Rahiche/HyperBlurMetal#installation"
+              >Read the guide <svg><use href="#ext" /></svg></a
+            ><a
+              class="textLink"
+              href="https://github.com/Rahiche/HyperBlurMetal/releases/download/0.2.0/HyperBlurStudio.zip"
+              >Get Studio.zip <svg><use href="#ext" /></svg
+            ></a>
+          </div>
+          <small
+            >Swift 5.9+ &nbsp;·&nbsp; iOS 15+ &nbsp;·&nbsp; macOS 12+
+            &nbsp;·&nbsp; Apple GPU family 4+</small
+          >
+        </div>
+      </section>
+    </main>
+    <footer class="limit">
+      <a class="brand" href="#top"
+        ><img src="mark.svg" width="36" height="36" alt="" />HyperBlur<span
+          >Metal</span
+        ></a
+      ><a href="https://github.com/Rahiche/HyperBlurMetal/blob/main/LICENSE"
+        >MIT License</a
+      ><a href="https://github.com/Rahiche/HyperBlurMetal">GitHub ↗</a>
+    </footer>
+    <dialog aria-labelledby="galleryTitle">
+      <div class="dialogTop">
+        <h2 id="galleryTitle">Studio</h2>
+        <button class="circle" aria-label="Close gallery">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div class="thumbs"></div>
+      <div class="dialogBottom">
+        <span>iPhone Simulator · Tap a preview to explore</span
+        ><a
+          class="textLink"
+          href="https://github.com/Rahiche/HyperBlurMetal/tree/main/Examples/Studio"
+          >Open source <svg><use href="#ext" /></svg
+        ></a>
+      </div>
+    </dialog>
+    <dialog class="movie" aria-labelledby="movieTitle">
+      <div class="dialogTop">
+        <h2 id="movieTitle">Focus in motion</h2>
+        <button class="circle" aria-label="Close movie">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <video
+        controls
+        muted
+        playsinline
+        loop
+        preload="none"
+        src="assets/sweep.mp4"
+        poster="assets/tokyo_neon.webp"
+        aria-label="A band of sharp focus moves up and down a Tokyo street"
+      ></video>
+      <div class="dialogBottom">
+        <span>Rendered on Mac M3 · 1280 × 720 · 180 frames</span
+        ><a
+          class="textLink"
+          href="https://github.com/Rahiche/HyperBlurMetal/tree/main/Examples/Sweep"
+          >Swift source <svg><use href="#ext" /></svg
+        ></a>
+      </div>
+    </dialog>
+    <div class="toast" role="status"></div>
+  </body>
+</html>

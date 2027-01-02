@@ -1,0 +1,29 @@
+name: Swift
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apple:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Swift package and test targets
+        run: swift build -c release --build-tests
+      - name: Build the focus animation exporter
+        run: swift build -c release --package-path Examples/Sweep
+      - name: Build Studio for iOS and Mac
+        run: |
+          for target in "generic/platform=iOS" "platform=macOS"; do
+            xcodebuild -quiet -project Examples/Studio/Studio.xcodeproj -scheme Studio -configuration Release -destination "$target" CODE_SIGNING_ALLOWED=NO build
+          done
+      - name: Build live Metal examples for iOS
+        run: |
+          xcodebuild -quiet -project Examples/Focus/SelectiveFocus.xcodeproj -scheme 'Selective Focus iOS' -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -quiet -project Examples/Glass/GlassHarbor.xcodeproj -scheme 'Glass Harbor iOS' -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build

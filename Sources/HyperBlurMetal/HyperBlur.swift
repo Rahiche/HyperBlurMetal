@@ -11,7 +11,8 @@ public enum HyperBlurError: Error {
 /// Wide, approximate blur for premultiplied BGRA8 textures with clamped borders.
 /// Create once per device and reuse across plans.
 public final class HyperBlur {
-  private let device: MTLDevice
+  let device: MTLDevice
+  let library: MTLLibrary
   private let kernels: [String: MTLComputePipelineState]
 
   /// Loads the package's Metal functions. Do this during setup, off the render path.
@@ -39,6 +40,7 @@ public final class HyperBlur {
       }
       kernels[name] = try device.makeComputePipelineState(function: f)
     }
+    self.library = library
     self.kernels = kernels
   }
 

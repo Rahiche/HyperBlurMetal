@@ -1,0 +1,4 @@
+Apple M3 1920x1080 strength 32.0 HyperBlur: median 0.3859 ms, p95 0.4359 ms
+Apple M3 1920x1080 strength 32.0 MPS: median 0.6219 ms, p95 0.6960 ms
+Apple M3 3840x2160 strength 32.0 HyperBlur: median 0.9557 ms, p95 1.0976 ms
+Apple M3 3840x2160 strength 32.0 MPS: median 1.2226 ms, p95 1.3531 ms
